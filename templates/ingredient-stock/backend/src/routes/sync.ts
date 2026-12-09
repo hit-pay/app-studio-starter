@@ -10,6 +10,7 @@ import {
   readSetting,
   readSettings,
   round,
+  shortfall,
   take,
   writeSetting,
   type Settings,
@@ -154,11 +155,22 @@ async function applyOrder(order: OrderEntry & { locationId: string }, recipes: R
   return once(statements)
 }
 
-/** Gives back what a canceled order took, into the batches it came from. */
+/**
+ * Gives back what a canceled order took, into the batches it came from. When the stock has since gone below zero,
+ * the returned stock covers that first: later sales already used it, so only the rest goes back into batches.
+ */
 async function reverseOrder(order: OrderEntry): Promise<boolean> {
-  const taken = await db.execute({ sql: "SELECT ingredient_id, location_id, batch_id, quantity FROM movements WHERE ref_id = ? AND kind = 'sale'", args: [order.id] })
+  const taken = await db.execute({
+    sql: "SELECT ingredient_id, location_id, batch_id, quantity FROM movements WHERE ref_id = ? AND kind = 'sale' ORDER BY batch_id IS NOT NULL",
+    args: [order.id],
+  })
   const at = new Date().toISOString()
   const statements: Statement[] = recordOrder(order, 'reversed', 'applied')
+  const uncovered = new Map<string, number>()
+  for (const row of taken.rows) {
+    const key = `${row.ingredient_id}|${row.location_id}`
+    if (!uncovered.has(key)) uncovered.set(key, await shortfall(String(row.ingredient_id), String(row.location_id)))
+  }
   for (const row of taken.rows) {
     const movement = {
       ingredientId: String(row.ingredient_id),
@@ -169,7 +181,11 @@ async function reverseOrder(order: OrderEntry): Promise<boolean> {
       byName: 'HitPay',
       at,
     }
-    statements.push(...give(movement, -Number(row.quantity), row.batch_id == null ? null : String(row.batch_id)))
+    const amount = -Number(row.quantity)
+    const key = `${row.ingredient_id}|${row.location_id}`
+    const covers = Math.min(amount, uncovered.get(key) ?? 0)
+    uncovered.set(key, round((uncovered.get(key) ?? 0) - covers))
+    statements.push(...give(movement, amount, row.batch_id == null ? null : String(row.batch_id), round(amount - covers)))
   }
   return once(statements)
 }
@@ -241,10 +257,11 @@ export const sync = {
     let waiting = 0
     let reversed = 0
     let more = false
+    // The next page to read. It moves on only after a page is read, so the next call starts where this one stopped.
     let current = page
 
     const seen = new Set<string>()
-    for (let read = 0; read < PAGES_PER_CALL; read++, current++) {
+    for (let read = 0; read < PAGES_PER_CALL; read++) {
       const result = await orderPage(c.host, { 'statuses[]': ['completed'], dateFrom, dateTo, page: current, perPage: PER_PAGE, per_page: PER_PAGE })
       if (!result) return json<SyncResult>({ status: 'waiting' })
       // A page with nothing new means the API did not page: stop rather than read the same orders again.
@@ -269,6 +286,7 @@ export const sync = {
         }
       }
       more = result.more && fresh.length > 0
+      current++
       if (!more) break
     }
 
@@ -277,7 +295,7 @@ export const sync = {
       if (settings.onlineLocationId) applied += await applyWaiting(settings, recipes)
       await db.execute(writeSetting('last_synced_at', now))
     }
-    return json<SyncResult>({ status: 'ready', more, applied, waiting, reversed, lastSyncedAt: more ? lastSyncedAt : now, firstSync: false, ...(more ? { nextPage: current + 1 } : {}) })
+    return json<SyncResult>({ status: 'ready', more, applied, waiting, reversed, lastSyncedAt: more ? lastSyncedAt : now, firstSync: false, ...(more ? { nextPage: current } : {}) })
   }),
 }
 

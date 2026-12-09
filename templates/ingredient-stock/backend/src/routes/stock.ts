@@ -10,6 +10,7 @@ import {
   openBatches,
   readSettings,
   round,
+  shortfall,
   statusOf,
   stockLevel,
   take,
@@ -109,7 +110,9 @@ export const receive = {
     const id = crypto.randomUUID()
 
     const movement = { ingredientId: ingredient.id, locationId, kind: 'received' as const, note, byName, at }
-    await db.batch([newBatch({ id, ingredientId: ingredient.id, locationId, quantity, expiresOn, note, byName, at }), ...give(movement, quantity, id)])
+    // Stock below zero was sold before this delivery was recorded, so that part of it is already used.
+    const used = Math.min(quantity, await shortfall(ingredient.id, locationId))
+    await db.batch([newBatch({ id, ingredientId: ingredient.id, locationId, quantity, expiresOn, note, byName, at }), ...give(movement, quantity, id, round(quantity - used))])
     return json({ ok: true as const, quantity: await stockLevel(ingredient.id, locationId) }, 201)
   }),
 }

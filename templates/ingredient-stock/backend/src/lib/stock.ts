@@ -203,11 +203,19 @@ export function take(input: MovementInput, amount: number, batches: { id: string
   return statements
 }
 
-/** Statements that add `amount` to a location's stock, into a batch when there is one. */
-export function give(input: MovementInput, amount: number, batchId: string | null): Statement[] {
+/**
+ * Statements that add `amount` to a location's stock, into a batch when there is one. `intoBatch` is the part that
+ * stays in the batch: less than `amount` when the stock was below zero, because that part was already sold.
+ */
+export function give(input: MovementInput, amount: number, batchId: string | null, intoBatch = amount): Statement[] {
   const statements: Statement[] = [level(input, amount), movement(input, amount, batchId)]
-  if (batchId) statements.push({ sql: 'UPDATE batches SET remaining = round(remaining + ?, 3) WHERE id = ?', args: [round(amount), batchId] })
+  if (batchId && intoBatch > 0) statements.push({ sql: 'UPDATE batches SET remaining = round(remaining + ?, 3) WHERE id = ?', args: [round(intoBatch), batchId] })
   return statements
+}
+
+/** How far below zero a location's stock is: what was sold or used before it was received. */
+export async function shortfall(ingredientId: string, locationId: string): Promise<number> {
+  return Math.max(0, -(await stockLevel(ingredientId, locationId)))
 }
 
 /** The statement that starts a batch; pair it with give() for the same id. */
