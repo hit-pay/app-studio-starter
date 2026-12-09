@@ -19,7 +19,7 @@ type Result<P extends Path, M extends MethodOf<P>> = Api[P][M] extends (...args:
     : unknown
   : never
 
-/** `/api/files/:id` → `{ id: string }`. */
+/** `/api/files/:id` → `{ id: string }`; `/api/runs/:id/items/:itemId/done` → `{ id: string; itemId: string }`. */
 type Params<P extends string> = P extends `${string}:${infer Name}/${infer Rest}`
   ? { [K in Name]: string } & Params<`/${Rest}`>
   : P extends `${string}:${infer Name}`
