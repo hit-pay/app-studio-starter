@@ -6,13 +6,14 @@
   "scripts": {
     "start": "bun --hot scripts/start.ts",
     "generate-routes": "bun run --cwd frontend generate-routes",
-    "build": "bun run scripts/migrations.ts && bun run --cwd backend typecheck && bun run --cwd gateway typecheck && bun run --cwd frontend build",
+    "build": "bun run scripts/migrations.ts && bun run --cwd backend typecheck && bun run --cwd gateway typecheck && bun run --cwd frontend build && bun run build:gateway",
     "build:edge": "bun run scripts/build-edge.ts",
     "typecheck": "bun run scripts/migrations.ts && bun run --cwd backend typecheck && bun run --cwd gateway typecheck && bun run --cwd frontend typecheck",
     "migrate": "bun run scripts/migrations.ts && bun run scripts/migrate.ts",
     "integrations": "bun run scripts/integrations.ts",
     "mcp": "bun public/mcp/stdio.ts",
-    "gateway": "bun --cwd gateway run start"
+    "gateway": "bun --cwd gateway run start",
+    "build:gateway": "bun build gateway/src/server.ts --target bun --outfile gateway/dist/gateway.js"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.0.0",

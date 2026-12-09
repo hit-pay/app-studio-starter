@@ -6,3 +6,4 @@ frontend/dist
 backend/src/migrations.gen.ts
 dist-edge
 dist-edge.tgz
+gateway/dist

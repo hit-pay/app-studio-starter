@@ -1,4 +1,4 @@
-import { createClient, type InArgs, type Row } from '@libsql/client'
+import { createClient, type InArgs, type Row } from '@libsql/client/web'
 
 import { config } from './config.ts'
 

@@ -148,7 +148,8 @@ small Bun service deployed next to the app, does. It shares only the app's Turso
   offline, which channels are connected, and the bot's model. Received email files open through links the app signs
   and the gateway checks (`/files/email/...`).
 
-The gateway's settings are environment variables (`gateway/.env.example`); run it with `bun run gateway`. It needs
+The gateway's settings are environment variables (`gateway/.env.example`); run it with `bun run gateway`. How to
+deploy it and connect each channel: `gateway/README.md`. It needs
 the app's `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. The app owns the schema (`backend/migrations/002_inbox.sql`):
 open the app once before starting the gateway. Code shared by both parts lives in `backend/src/lib/inbox.ts` and
 `backend/src/lib/prompts.ts`, which import nothing else.

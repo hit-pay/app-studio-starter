@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
-import type { Row } from '@libsql/client'
+import type { Row } from '@libsql/client/web'
 
 import { previewOf, replySubject, withoutQuote, withSignature, type Channel } from '../../backend/src/lib/inbox.ts'
 import { BOT_SCHEMA, botTask, parseBotDecision, systemPrompt, threadPrompt, type BotDecision, type ThreadMessage } from '../../backend/src/lib/prompts.ts'

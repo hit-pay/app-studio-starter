@@ -1,4 +1,4 @@
-import type { Row } from '@libsql/client'
+import type { Row } from '@libsql/client/web'
 
 import { campaignFooter, canReply, personalize, textToHtml, withSignature, type Channel } from '../../backend/src/lib/inbox.ts'
 import { ChannelError } from './channels/http.ts'
