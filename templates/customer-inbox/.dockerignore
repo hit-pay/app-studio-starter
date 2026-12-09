@@ -1,0 +1,6 @@
+**/node_modules
+**/.env
+frontend/dist
+gateway/dist
+dist-edge
+dist-edge.tgz
