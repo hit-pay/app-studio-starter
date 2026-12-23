@@ -1,13 +1,14 @@
-export const ROLES = ['Owner', 'Admin', 'Manager', 'Cashier'] as const
-export type RoleTitle = (typeof ROLES)[number]
-
+/** A role of the business. HitPay adds and renames roles, so read them from the host and never list them in code. */
 export type UserRole = { id: string; title: string }
+
+/** A role with what it may do in HitPay, such as `commerce:manage`. */
+export type Role = UserRole & { permissions: string[] }
 
 export type User = {
   id: string
   email: string
   name: string | null
-  role: UserRole | null
+  role: Role | null
 }
 
 export type Location = { id: string; name: string | null }

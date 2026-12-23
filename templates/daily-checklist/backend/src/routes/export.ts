@@ -1,5 +1,5 @@
 import { HttpError, json, route } from '../lib/app.ts'
-import { day, integrationReady, MANAGERS } from '../lib/checklists.ts'
+import { day, integrationReady, MANAGE } from '../lib/checklists.ts'
 import { db } from '../lib/db.ts'
 import { IntegrationError, nangoRequest } from '../lib/integrations.ts'
 import type { Location } from '../lib/types.ts'
@@ -72,6 +72,6 @@ export const exportRuns = {
         throw error
       }
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }

@@ -1,6 +1,6 @@
 import { HttpError, json, route, type Json } from '../lib/app.ts'
 import { db } from '../lib/db.ts'
-import { findIngredient, MANAGERS, round, UNITS, type Ingredient } from '../lib/stock.ts'
+import { findIngredient, MANAGE, round, UNITS, type Ingredient } from '../lib/stock.ts'
 import { jsonBody, oneOf, requiredNumber, requiredString } from '../lib/validate.ts'
 
 type Row = Record<string, unknown>
@@ -63,7 +63,7 @@ export const ingredients = {
       })
       return json(await ingredient(id), 201)
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -79,7 +79,7 @@ export const ingredientRoute = {
       })
       return json(await ingredient(current.id))
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 
   DELETE: route<'/api/ingredients/:id', Json<{ ok: true }>>(
@@ -92,6 +92,6 @@ export const ingredientRoute = {
       ])
       return json({ ok: true as const })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }

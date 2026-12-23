@@ -1,5 +1,5 @@
 import { json, route } from '../lib/app.ts'
-import { day, MANAGERS, type RunSummary } from '../lib/checklists.ts'
+import { day, MANAGE, type RunSummary } from '../lib/checklists.ts'
 import type { Location } from '../lib/types.ts'
 import { loadChecklists } from './checklists.ts'
 import { runSummaries } from './runs.ts'
@@ -40,6 +40,6 @@ export const overview = {
         ),
       )
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }

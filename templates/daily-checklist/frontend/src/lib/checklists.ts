@@ -2,12 +2,12 @@ import type { ChecklistKind } from 'backend'
 
 import { useCurrentUser } from '@/lib/current-user'
 
-/** Roles that manage checklists; the backend enforces the same list. */
-const MANAGERS = ['Owner', 'Admin', 'Manager']
+/** Held by the roles that manage checklists; the backend enforces the same permission. */
+const MANAGE = 'commerce:manage'
 
 export function useIsManager(): boolean {
   const { data } = useCurrentUser()
-  return MANAGERS.includes(data?.role?.title ?? '')
+  return data?.role?.permissions.includes(MANAGE) ?? false
 }
 
 /** Today on this device, as `YYYY-MM-DD`: the business's day, not the server's. */

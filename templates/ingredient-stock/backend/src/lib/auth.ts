@@ -23,7 +23,10 @@ function parseUser(header: string): User {
       id: value.id,
       email: value.email,
       name: typeof value.name === 'string' ? value.name : null,
-      role: role && typeof role.id === 'string' && typeof role.title === 'string' ? { id: role.id, title: role.title } : null,
+      role:
+        role && typeof role.id === 'string' && typeof role.title === 'string'
+          ? { id: role.id, title: role.title, permissions: Array.isArray(role.permissions) ? role.permissions.filter((item) => typeof item === 'string') : [] }
+          : null,
     }
   } catch {
     throw new HttpError(401, 'Open this app from the HitPay dashboard.')

@@ -2,7 +2,7 @@ import { HttpError, json, route } from '../lib/app.ts'
 import { db } from '../lib/db.ts'
 import { IntegrationError, nangoRequest } from '../lib/integrations.ts'
 import type { Host } from '../lib/host.ts'
-import { BREAK_AFTER_MINUTES, integrationReady, LATE_AFTER_MINUTES, MANAGERS, minutesBetween, staffById, staffName, type TimesheetRow } from '../lib/shifts.ts'
+import { BREAK_AFTER_MINUTES, integrationReady, LATE_AFTER_MINUTES, MANAGE, minutesBetween, staffById, staffName, type TimesheetRow } from '../lib/shifts.ts'
 import { jsonBody, optionalString } from '../lib/validate.ts'
 import { toAttendance } from './attendance.ts'
 import { range, shiftsBetween } from './shifts.ts'
@@ -77,7 +77,7 @@ export const timesheetRoute = {
       const { from, to } = range(c.query)
       return json(await timesheet(c.host, from, to, optionalString(c.query.get('locationId'), 'Location', 100)))
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -138,7 +138,7 @@ export const timesheetSales = {
       })
       return json({ status: 'ready' as const, currency, sales, partial: cursor !== null })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -190,6 +190,6 @@ export const timesheetExport = {
         throw error
       }
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
