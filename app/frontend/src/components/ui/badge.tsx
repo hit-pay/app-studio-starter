@@ -163,30 +163,25 @@ function BadgeRemove({
   )
 }
 
-const USER_ROLE: Record<'owner' | 'admin' | 'manager' | 'cashier', BadgeTone> = {
-  owner: 'blue',
-  admin: 'purple',
-  manager: 'dark-blue',
-  cashier: 'green',
-}
+const ROLE_TONES: BadgeTone[] = ['blue', 'purple', 'dark-blue', 'green']
 
-const USER_ROLE_LABEL: Record<keyof typeof USER_ROLE, string> = {
-  owner: 'Owner',
-  admin: 'Admin',
-  manager: 'Manager',
-  cashier: 'Cashier',
+/** The same title always gets the same tone, so a role HitPay adds later needs no change here. */
+function roleTone(title: string): BadgeTone {
+  const sum = [...title].reduce((total, char) => total + char.charCodeAt(0), 0)
+  return ROLE_TONES[sum % ROLE_TONES.length]!
 }
 
 function UserBadge({
-  role = 'owner',
+  role,
   className,
   ...props
 }: Omit<ComponentProps<typeof Badge>, 'variant' | 'tone' | 'appearance' | 'children'> & {
-  role?: 'owner' | 'admin' | 'manager' | 'cashier'
+  /** The role's title, as HitPay sends it. */
+  role: string
 }) {
   return (
-    <Badge tone={USER_ROLE[role]} className={className} {...props}>
-      {USER_ROLE_LABEL[role]}
+    <Badge tone={roleTone(role)} className={className} {...props}>
+      {role}
     </Badge>
   )
 }

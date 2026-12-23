@@ -11,6 +11,7 @@
     "typecheck": "bun run scripts/migrations.ts && bun run --cwd backend typecheck && bun run --cwd frontend typecheck",
     "migrate": "bun run scripts/migrations.ts && bun run scripts/migrate.ts",
     "integrations": "bun run scripts/integrations.ts",
+    "roles": "bun run scripts/roles.ts",
     "mcp": "bun public/mcp/stdio.ts"
   },
   "dependencies": {

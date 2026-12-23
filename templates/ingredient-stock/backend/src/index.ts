@@ -4,6 +4,7 @@ import { ingredientRoute, ingredients } from './routes/ingredients.ts'
 import { locations } from './routes/locations.ts'
 import { me } from './routes/me.ts'
 import { products, recipe } from './routes/recipes.ts'
+import { roles } from './routes/roles.ts'
 import { staff } from './routes/staff.ts'
 import { batches, counts, movements, receive, stock, waste } from './routes/stock.ts'
 import { settingsRoute, sync } from './routes/sync.ts'
@@ -14,6 +15,7 @@ import { settingsRoute, sync } from './routes/sync.ts'
 export const routes = {
   '/api/me': me,
   '/api/staff': staff,
+  '/api/roles': roles,
   '/api/locations': locations,
   '/api/files': files,
   '/api/files/:id': file,

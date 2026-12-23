@@ -1,6 +1,6 @@
 import { HttpError, json, route, type Json } from '../lib/app.ts'
 import { db } from '../lib/db.ts'
-import { MANAGERS, staffById, staffName, type PayRate } from '../lib/shifts.ts'
+import { MANAGE, staffById, staffName, type PayRate } from '../lib/shifts.ts'
 import type { Staff } from '../lib/types.ts'
 import { jsonBody, requiredNumber } from '../lib/validate.ts'
 
@@ -35,7 +35,7 @@ export const team = {
       const [staff, rates] = await Promise.all([staffById(c.host), payRates()])
       return json([...staff.values()].map((item) => member(item, rates.get(item.id))))
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -57,6 +57,6 @@ export const teamMember = {
       })
       return json(member(staff, { staffId: staff.id, hourlyRate, commissionPercent }))
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }

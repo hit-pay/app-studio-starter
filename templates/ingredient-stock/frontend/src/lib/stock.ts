@@ -2,8 +2,8 @@ import type { MovementKind, StockStatus } from 'backend'
 
 import { useCurrentUser } from '@/lib/current-user'
 
-/** Roles that manage ingredients, recipes and settings; the backend enforces the same list. */
-const MANAGERS = ['Owner', 'Admin', 'Manager']
+/** Held by the roles that manage ingredients, recipes and settings; the backend enforces the same permission. */
+const MANAGE = 'commerce:manage'
 
 /** The units an ingredient can be kept in; the backend accepts the same list. */
 export const UNITS = ['g', 'kg', 'ml', 'l', 'pcs', 'pack', 'bottle', 'can', 'box', 'tray'] as const
@@ -22,7 +22,7 @@ export const WASTE_REASONS = ['Expired', 'Spoiled', 'Damaged', 'Kitchen mistake'
 
 export function useIsManager(): boolean {
   const { data } = useCurrentUser()
-  return MANAGERS.includes(data?.role?.title ?? '')
+  return data?.role?.permissions.includes(MANAGE) ?? false
 }
 
 /** `YYYY-MM-DD` of a local date. */

@@ -1,11 +1,11 @@
 import { useCurrentUser } from '@/lib/current-user'
 
-/** Roles that plan shifts and see the timesheet; the backend enforces the same list. */
-const MANAGERS = ['Owner', 'Admin', 'Manager']
+/** Held by the roles that plan shifts and see the timesheet; the backend enforces the same permission. */
+const MANAGE = 'commerce:manage'
 
 export function useIsManager(): boolean {
   const { data } = useCurrentUser()
-  return MANAGERS.includes(data?.role?.title ?? '')
+  return data?.role?.permissions.includes(MANAGE) ?? false
 }
 
 /** Monday 00:00 of the week `date` is in, on this device's clock. */

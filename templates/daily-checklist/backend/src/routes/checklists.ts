@@ -1,5 +1,5 @@
 import { HttpError, json, route, type Json } from '../lib/app.ts'
-import { KINDS, MANAGERS, type Checklist, type ChecklistItem } from '../lib/checklists.ts'
+import { KINDS, MANAGE, type Checklist, type ChecklistItem } from '../lib/checklists.ts'
 import { db, type Statement } from '../lib/db.ts'
 import { jsonBody, oneOf, optionalString, requiredString } from '../lib/validate.ts'
 
@@ -83,7 +83,7 @@ export const checklists = {
       const [created] = await loadChecklists(id)
       return json(created!, 201)
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -130,7 +130,7 @@ export const checklist = {
       const [updated] = await loadChecklists(current.id)
       return json(updated!)
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 
   /** Archives it: past runs keep their history, and it stops appearing for new days. */
@@ -139,6 +139,6 @@ export const checklist = {
       await db.execute({ sql: 'UPDATE checklists SET archived_at = ? WHERE id = ? AND archived_at IS NULL', args: [new Date().toISOString(), c.params.id] })
       return new Response(null, { status: 204 }) as Json<null>
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }

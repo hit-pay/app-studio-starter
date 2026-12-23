@@ -4,6 +4,7 @@ import { file, files } from './routes/files.ts'
 import { locations } from './routes/locations.ts'
 import { me } from './routes/me.ts'
 import { copyWeek, sendToCalendar, shift, shifts } from './routes/shifts.ts'
+import { roles } from './routes/roles.ts'
 import { staff } from './routes/staff.ts'
 import { swap, swaps } from './routes/swaps.ts'
 import { team, teamMember } from './routes/team.ts'
@@ -15,6 +16,7 @@ import { timesheetExport, timesheetRoute, timesheetSales } from './routes/timesh
 export const routes = {
   '/api/me': me,
   '/api/staff': staff,
+  '/api/roles': roles,
   '/api/locations': locations,
   '/api/files': files,
   '/api/files/:id': file,
