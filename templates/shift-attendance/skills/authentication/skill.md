@@ -16,7 +16,8 @@ The roles belong to HitPay, which adds new ones over time. Never write a list of
 
 * Before you restrict anything, run `bun run roles`. It prints the exact title of every role and its permissions.
 * A list of roles in a page, such as a filter or a select, comes from `useRoles()` in `@/lib/roles`.
-* Use `permission` for a general rule such as "managers only": `commerce:manage` is held by every role that runs the shop, including roles added later. Use `roles` when the business owner names the roles.
+* "Managers only" means everyone who runs the shop, the owner included, not the role titled Manager. Use `permission: 'commerce:manage'`: every role that runs the shop holds it, including roles added later.
+* Use `roles` only when the business owner names exact roles, and include `Owner` unless they say otherwise.
 * Name the roles that may do something, never the ones that may not, so a new role starts without access.
 * When the request does not say which roles, pick from what it printed and tell the business owner which roles you allowed.
 
@@ -36,7 +37,7 @@ A user without the role gets a 403 with "You do not have permission to do this."
 
 ## Adapt the UI
 
-Hide or disable what the user cannot do, using `useCurrentUser().data?.role?.permissions` or `role.title`. This is only for a clearer page: the backend check is what protects the data.
+Hide or disable what the user cannot do, with the same rule as the backend: `useCurrentUser().data?.role?.permissions.includes('commerce:manage')`. This is only for a clearer page: the backend check is what protects the data.
 
 ## Record who did something
 

@@ -79,7 +79,9 @@ A published app runs on Bun, as in the preview, compiled ahead of time and run i
 ## Auth
 
 * See `skills/authentication/skill.md`.
-* Every backend route made with `route()` knows who is signed in: `c.user`, with `role.title` and `role.permissions`. Protect a route with `route(handler, { permission: 'commerce:manage' })` or `route(handler, { roles: ['Owner', 'Manager'] })`, using what `bun run roles` prints. Never assume which roles exist.
+* Every backend route made with `route()` knows who is signed in: `c.user`, with `role.title` and `role.permissions`. Never assume which roles exist: `bun run roles` prints each role and its permissions.
+* "Managers", "admins" or "the boss" mean everyone who runs the shop, not the role titled Manager. Protect the route with `route(handler, { permission: 'commerce:manage' })`, and show the control when `role.permissions` includes `commerce:manage`. `roles: ['Manager']` would shut out the owner.
+* Use `route(handler, { roles: [...] })` only when the business owner names exact roles, such as "only Cashiers and Employees". Include `Owner` unless they say otherwise.
 * Enforce permissions in the backend, not only in the UI. Hiding a button is not a permission check.
 
 ## Required states
