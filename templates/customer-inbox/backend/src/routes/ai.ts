@@ -3,7 +3,7 @@ import { ask, listModels } from '../lib/ai.ts'
 import { db } from '../lib/db.ts'
 import { withoutQuote } from '../lib/inbox.ts'
 import { CAMPAIGN_SCHEMA, lengthHint, parseCampaign, systemPrompt, threadPrompt, type Business } from '../lib/prompts.ts'
-import { AI_PROVIDERS, MANAGERS, readSettings, type Settings } from '../lib/settings.ts'
+import { AI_PROVIDERS, MANAGE, readSettings, type Settings } from '../lib/settings.ts'
 import { jsonBody, oneOf, optionalString, requiredString } from '../lib/validate.ts'
 import { conversationMessages, findConversation, type Conversation } from './conversations.ts'
 
@@ -101,7 +101,7 @@ export const campaignDraft = {
       if (!parsed) throw new HttpError(502, 'The AI answered in an unexpected form. Try again.')
       return json(parsed)
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -112,6 +112,6 @@ export const models = {
       const provider = oneOf(c.query.get('provider'), 'Provider', AI_PROVIDERS)
       return json(await listModels(c.host, provider))
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }

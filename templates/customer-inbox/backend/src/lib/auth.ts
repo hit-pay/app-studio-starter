@@ -15,16 +15,10 @@ export function viewerOf(req: Request): User {
 function parseUser(header: string): User {
   try {
     const bytes = Uint8Array.from(atob(header), (char) => char.charCodeAt(0))
-    const value = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>
-    const role = value.role as Record<string, unknown> | null | undefined
-    if (typeof value.id !== 'string' || typeof value.email !== 'string') throw new Error('malformed')
+    const { id, email, name, role } = JSON.parse(new TextDecoder().decode(bytes)) as User
+    if (typeof id !== 'string' || typeof email !== 'string') throw new Error('malformed')
 
-    return {
-      id: value.id,
-      email: value.email,
-      name: typeof value.name === 'string' ? value.name : null,
-      role: role && typeof role.id === 'string' && typeof role.title === 'string' ? { id: role.id, title: role.title } : null,
-    }
+    return { id, email, name, role }
   } catch {
     throw new HttpError(401, 'Open this app from the HitPay dashboard.')
   }

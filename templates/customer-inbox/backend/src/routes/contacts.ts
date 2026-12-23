@@ -2,7 +2,7 @@ import { HttpError, json, route } from '../lib/app.ts'
 import { db, type Statement } from '../lib/db.ts'
 import { IntegrationError, nangoRequest } from '../lib/integrations.ts'
 import { normalizeAddress } from '../lib/inbox.ts'
-import { integrationReady, MANAGERS } from '../lib/settings.ts'
+import { integrationReady, MANAGE } from '../lib/settings.ts'
 import { jsonBody, oneOf, optionalString, requiredNumber, requiredString } from '../lib/validate.ts'
 
 // Contacts are who campaigns go to: the business's HitPay customers, imported page by page, and addresses added by
@@ -75,7 +75,7 @@ export const contacts = {
         counts: { all: Number(count?.total ?? 0), subscribed: Number(count?.subscribed ?? 0) },
       })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 
   POST: route(
@@ -91,7 +91,7 @@ export const contacts = {
       })
       return json(await findContact(email), 201)
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -111,7 +111,7 @@ export const contact = {
       await db.batch(statements)
       return json(await findContact(found.email))
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 
   DELETE: route(
@@ -120,7 +120,7 @@ export const contact = {
       await db.execute({ sql: 'DELETE FROM contacts WHERE email = ?', args: [found.email] })
       return new Response(null, { status: 204 })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -170,6 +170,6 @@ export const importContacts = {
       }
       return json<ImportResult>({ status: 'ready', more, imported: rows.length, withoutEmail: customers.length - rows.length, ...(more ? { nextPage: page + 1 } : {}) })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }

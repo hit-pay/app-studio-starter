@@ -3,10 +3,10 @@ import { db, type Statement } from './db.ts'
 import type { Host } from './host.ts'
 import { CHANNELS, type Channel } from './inbox.ts'
 import { listIntegrations } from './integrations.ts'
-import type { RoleTitle, User } from './types.ts'
+import type { User } from './types.ts'
 
-/** Roles that send campaigns, manage contacts and change settings. Everyone can work the inbox. */
-export const MANAGERS: RoleTitle[] = ['Owner', 'Admin', 'Manager']
+/** Held by the roles that send campaigns, manage contacts and change settings. Everyone can work the inbox. */
+export const MANAGE = 'commerce:manage'
 
 export const AI_PROVIDERS = ['anthropic', 'openai'] as const
 export type AiProvider = (typeof AI_PROVIDERS)[number]
@@ -33,7 +33,7 @@ export type GatewayState = { seenAt: string | null; online: boolean; channels: C
 const GATEWAY_HEARTBEAT_SECONDS = 30
 
 export function isManager(user: User): boolean {
-  return (MANAGERS as readonly string[]).includes(user.role?.title ?? '')
+  return user.role?.permissions.includes(MANAGE) ?? false
 }
 
 export function displayName(user: User): string {

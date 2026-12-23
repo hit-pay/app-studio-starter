@@ -4,12 +4,12 @@ import type { Channel, MessageStatus } from 'backend'
 import { call } from '@/lib/api'
 import { useCurrentUser } from '@/lib/current-user'
 
-/** Roles that send campaigns, manage contacts and change settings; the backend enforces the same list. */
-const MANAGERS = ['Owner', 'Admin', 'Manager']
+/** Held by the roles that send campaigns, manage contacts and change settings; the backend enforces the same permission. */
+const MANAGE = 'commerce:manage'
 
 export function useIsManager(): boolean {
   const { data } = useCurrentUser()
-  return MANAGERS.includes(data?.role?.title ?? '')
+  return data?.role?.permissions.includes(MANAGE) ?? false
 }
 
 /** The app's settings, the gateway's state, and which integrations the owner allowed. */

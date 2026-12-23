@@ -3,7 +3,7 @@ import { db } from '../lib/db.ts'
 import type { Host } from '../lib/host.ts'
 import { CHANNELS, normalizeAddress, type Channel } from '../lib/inbox.ts'
 import { listIntegrations } from '../lib/integrations.ts'
-import { AI_PROVIDERS, MANAGERS, readGateway, readSettings, writeSetting, type AiProvider } from '../lib/settings.ts'
+import { AI_PROVIDERS, MANAGE, readGateway, readSettings, writeSetting, type AiProvider } from '../lib/settings.ts'
 import { jsonBody, oneOf, optionalString } from '../lib/validate.ts'
 
 export type IntegrationState = 'ready' | 'waiting'
@@ -51,6 +51,6 @@ export const settings = {
       ])
       return json({ settings: await readSettings(), gateway: await readGateway(), integrations: await integrationStates(c.host) })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }

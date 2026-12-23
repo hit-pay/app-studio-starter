@@ -1,7 +1,7 @@
 import { HttpError, json, route } from '../lib/app.ts'
 import { db } from '../lib/db.ts'
 import { campaignFooter, personalize, withSignature } from '../lib/inbox.ts'
-import { displayName, MANAGERS, readSettings, requireSender } from '../lib/settings.ts'
+import { displayName, MANAGE, readSettings, requireSender } from '../lib/settings.ts'
 import { jsonBody, requiredString } from '../lib/validate.ts'
 
 // A campaign is one email to every subscribed contact. Sending queues one message per contact in a single statement;
@@ -94,7 +94,7 @@ export const campaigns = {
       const stats = await statsOf(result.rows.map((row) => String(row.id)))
       return json({ campaigns: result.rows.map((row) => campaignOf(row as Row, stats.get(String(row.id)))), subscribed: await subscribedCount() })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 
   POST: route(
@@ -108,13 +108,13 @@ export const campaigns = {
       })
       return json(await findCampaign(id), 201)
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
 /** /api/campaigns/:id: one campaign and how many contacts it would go to; a draft's changes (PUT) or removal (DELETE). */
 export const campaign = {
-  GET: route(async (c) => json({ campaign: await findCampaign(c.params.id), subscribed: await subscribedCount() }), { roles: MANAGERS }),
+  GET: route(async (c) => json({ campaign: await findCampaign(c.params.id), subscribed: await subscribedCount() }), { permission: MANAGE }),
 
   PUT: route(
     async (c) => {
@@ -127,7 +127,7 @@ export const campaign = {
       })
       return json(await findCampaign(found.id))
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 
   DELETE: route(
@@ -137,7 +137,7 @@ export const campaign = {
       await db.execute({ sql: "DELETE FROM campaigns WHERE id = ? AND status = 'draft'", args: [found.id] })
       return new Response(null, { status: 204 })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -156,7 +156,7 @@ export const testCampaign = {
       })
       return json({ sentTo: c.user.email })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -186,6 +186,6 @@ export const sendCampaign = {
       ])
       return json(await findCampaign(c.params.id))
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }

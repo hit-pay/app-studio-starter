@@ -6,6 +6,7 @@ import { attachment, conversation, conversations, reply, retry } from './routes/
 import { file, files } from './routes/files.ts'
 import { me } from './routes/me.ts'
 import { settings } from './routes/settings.ts'
+import { roles } from './routes/roles.ts'
 import { staff } from './routes/staff.ts'
 
 // The app's API: Bun.serve routes, every path under /api. Add a resource as one file in src/routes that exports
@@ -14,6 +15,7 @@ import { staff } from './routes/staff.ts'
 export const routes = {
   '/api/me': me,
   '/api/staff': staff,
+  '/api/roles': roles,
   '/api/files': files,
   '/api/files/:id': file,
   '/api/conversations': conversations,

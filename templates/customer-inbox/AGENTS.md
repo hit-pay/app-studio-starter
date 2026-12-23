@@ -43,7 +43,7 @@ The frontend calls the backend only through the typed client in `frontend/src/li
 * Every piece of data the app keeps goes through a backend route and the app's database (`db` in `backend/src/lib/db.ts`). Never use local storage for app data.
 * Validate every route's input with the helpers in `backend/src/lib/validate.ts` (`jsonBody`, `requiredString`, …).
 * New tables or columns need a new numbered file in `backend/migrations/`. Never change a migration that already exists.
-* HitPay data (staff, locations, roles) comes through the host client, `c.host`, in a backend route. The frontend already has `useCurrentUser`, `useStaff` and `useLocations`.
+* HitPay data (staff, locations, roles) comes through the host client, `c.host`, in a backend route. The frontend already has `useCurrentUser`, `useStaff`, `useRoles` and `useLocations`.
 * Other HitPay data (products, orders, invoices, customers, charges, …) comes through the HitPay integration. See `skills/hitpay-api/skill.md`.
 * Files: `useFiles` in `frontend/src/lib/files.ts`, backed by `/api/files`. Files are sent as they are, never as base64.
 
@@ -79,7 +79,9 @@ A published app runs on Bun, as in the preview, compiled ahead of time and run i
 ## Auth
 
 * See `skills/authentication/skill.md`.
-* Every backend route made with `route()` knows who is signed in: `c.user`, with `role.title`. Protect a route with `route(handler, { roles: ['Owner', 'Manager'] })`.
+* Every backend route made with `route()` knows who is signed in: `c.user`, with `role.title` and `role.permissions`. Never assume which roles exist: `bun run roles` prints each role and its permissions.
+* "Managers", "admins" or "the boss" mean everyone who runs the shop, not the role titled Manager. Protect the route with `route(handler, { permission: 'commerce:manage' })`, and show the control when `role.permissions` includes `commerce:manage`. `roles: ['Manager']` would shut out the owner.
+* Use `route(handler, { roles: [...] })` only when the business owner names exact roles, such as "only Cashiers and Employees". Include `Owner` unless they say otherwise.
 * Enforce permissions in the backend, not only in the UI. Hiding a button is not a permission check.
 
 ## Required states
@@ -156,5 +158,5 @@ open the app once before starting the gateway. Code shared by both parts lives i
 
 Integrations (the AI companion and HitPay, used by the app only): Claude (`anthropic`) or OpenAI (`openai`) for
 summaries and drafts (`backend/src/lib/ai.ts`), and HitPay `/v1/customers` for the contacts import. Pages show
-"Waiting for access" until the owner allows them. Managers are Owner, Admin and Manager (`MANAGERS` in
+"Waiting for access" until the owner allows them. Managers are the roles with the `commerce:manage` permission (`MANAGE` in
 `backend/src/lib/settings.ts`).
