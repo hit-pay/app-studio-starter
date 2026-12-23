@@ -1,7 +1,7 @@
 import { HttpError, json, route, type Json } from '../lib/app.ts'
 import { db, type Statement } from '../lib/db.ts'
 import { IntegrationError, nangoRequest } from '../lib/integrations.ts'
-import { integrationReady, MANAGERS, round } from '../lib/stock.ts'
+import { integrationReady, MANAGE, round } from '../lib/stock.ts'
 import { jsonBody, optionalString, requiredNumber, requiredString } from '../lib/validate.ts'
 
 // Recipes: how much of each ingredient one unit of a HitPay product uses. Products come from HitPay through the
@@ -93,7 +93,7 @@ export const products = {
       const meta = response.body.meta ?? {}
       return json({ status: 'ready' as const, products: list, page: meta.current_page ?? page, total: meta.total ?? list.length, pageSize: PAGE_SIZE })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -116,7 +116,7 @@ async function recipeLines(productId: string): Promise<Recipe[]> {
 
 /** /api/recipes/:productId: a product's recipes, and replacing one of them (managers). */
 export const recipe = {
-  GET: route<'/api/recipes/:productId', Json<Recipe[]>>(async (c) => json(await recipeLines(c.params.productId)), { roles: MANAGERS }),
+  GET: route<'/api/recipes/:productId', Json<Recipe[]>>(async (c) => json(await recipeLines(c.params.productId)), { permission: MANAGE }),
 
   /** `{ productName, variationId: string | null, lines: [{ ingredientId, quantity }] }`. No lines removes the recipe. */
   PUT: route<'/api/recipes/:productId', Json<Recipe[]>>(
@@ -158,6 +158,6 @@ export const recipe = {
       await db.batch(statements)
       return json(await recipeLines(productId))
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }

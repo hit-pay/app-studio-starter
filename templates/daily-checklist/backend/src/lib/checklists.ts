@@ -1,12 +1,12 @@
 import { HttpError } from './app.ts'
 import { listIntegrations } from './integrations.ts'
 import type { Host } from './host.ts'
-import type { RoleTitle, User } from './types.ts'
+import type { User } from './types.ts'
 
 // What the Daily Checklist app stores, as the API returns it, and the helpers its routes share.
 
-/** Roles that define checklists, see every location's progress and export. Everyone else fills checklists in. */
-export const MANAGERS: RoleTitle[] = ['Owner', 'Admin', 'Manager']
+/** Held by the roles that define checklists, see every location's progress and export. Everyone else fills checklists in. */
+export const MANAGE = 'commerce:manage'
 
 export const KINDS = ['opening', 'closing', 'other'] as const
 export type ChecklistKind = (typeof KINDS)[number]
@@ -58,7 +58,7 @@ export function photoOwner(runId: string, itemId: string): string {
 }
 
 export function isManager(user: User): boolean {
-  return (MANAGERS as readonly string[]).includes(user.role?.title ?? '')
+  return user.role?.permissions.includes(MANAGE) ?? false
 }
 
 export function displayName(user: User): string {

@@ -2,13 +2,13 @@ import { HttpError } from './app.ts'
 import { db, type Statement } from './db.ts'
 import type { Host } from './host.ts'
 import { listIntegrations } from './integrations.ts'
-import type { RoleTitle, User } from './types.ts'
+import type { User } from './types.ts'
 
 // What the Ingredient Stock app stores, as the API returns it, and the helpers its routes share. Quantities are in
 // the ingredient's own unit. Stock is per location: a sale takes from the location of its HitPay order.
 
-/** Roles that manage ingredients, recipes and settings. Everyone else receives, wastes and counts stock. */
-export const MANAGERS: RoleTitle[] = ['Owner', 'Admin', 'Manager']
+/** Held by the roles that manage ingredients, recipes and settings. Everyone else receives, wastes and counts stock. */
+export const MANAGE = 'commerce:manage'
 
 export const UNITS = ['g', 'kg', 'ml', 'l', 'pcs', 'pack', 'bottle', 'can', 'box', 'tray'] as const
 
@@ -76,7 +76,7 @@ export type Settings = {
 }
 
 export function isManager(user: User): boolean {
-  return (MANAGERS as readonly string[]).includes(user.role?.title ?? '')
+  return user.role?.permissions.includes(MANAGE) ?? false
 }
 
 export function displayName(user: User): string {

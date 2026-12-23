@@ -34,7 +34,7 @@ export const shifts = {
       await db.execute({ sql: 'INSERT INTO shifts (id, staff_id, starts_at, created_by) VALUES (?, ?, ?, ?)', args: [id, staffId, startsAt, c.user.id] })
       return json({ id }, 201)
     },
-    { roles: ['Owner', 'Manager'] },
+    { permission: 'commerce:manage' },
   ),
 }
 
@@ -51,7 +51,7 @@ Map them in `backend/src/index.ts`, above `'/api/*'`: `'/api/shifts': shifts, '/
 
 Rules:
 
-* Every handler is made with `route()`. It reads the signed-in user (`c.user`), gives the host client (`c.host`), and checks `roles` when given.
+* Every handler is made with `route()`. It reads the signed-in user (`c.user`), gives the host client (`c.host`), and checks `roles` or `permission` when given, with values from `bun run roles`.
 * `c` also has `c.req` (the Request), `c.params` (`:id` and the like, typed from the path you pass as `route<'/api/shifts/:id', …>`) and `c.query` (URLSearchParams).
 * Return JSON with `json(data)` or `json(data, 201)`: its type is what the page's `call()` gets.
 * For a problem the user should see, `throw new HttpError(400, '…')` (from `../lib/app.ts`). The message reaches the page.

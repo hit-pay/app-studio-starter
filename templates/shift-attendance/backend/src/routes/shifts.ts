@@ -1,7 +1,7 @@
 import { HttpError, json, route, type Json } from '../lib/app.ts'
 import { db, type Statement } from '../lib/db.ts'
 import { IntegrationError, nangoRequest } from '../lib/integrations.ts'
-import { instant, integrationReady, MANAGERS, staffById, staffName, type Shift } from '../lib/shifts.ts'
+import { instant, integrationReady, MANAGE, staffById, staffName, type Shift } from '../lib/shifts.ts'
 import type { Location } from '../lib/types.ts'
 import { jsonBody, optionalString, requiredNumber, requiredString } from '../lib/validate.ts'
 
@@ -107,7 +107,7 @@ export const shifts = {
       })
       return json(await findShift(id), 201)
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -125,7 +125,7 @@ export const shift = {
       })
       return json(await findShift(current.id))
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 
   DELETE: route<'/api/shifts/:id', Json<null>>(
@@ -136,7 +136,7 @@ export const shift = {
       ])
       return new Response(null, { status: 204 }) as Json<null>
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -167,7 +167,7 @@ export const copyWeek = {
       if (statements.length > 0) await db.batch(statements)
       return json({ copied: statements.length, skipped })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
 
@@ -216,6 +216,6 @@ export const sendToCalendar = {
       }
       return json({ status: 'ready' as const, sent, remaining: pending.length - sent })
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }

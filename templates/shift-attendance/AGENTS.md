@@ -43,7 +43,7 @@ The frontend calls the backend only through the typed client in `frontend/src/li
 * Every piece of data the app keeps goes through a backend route and the app's database (`db` in `backend/src/lib/db.ts`). Never use local storage for app data.
 * Validate every route's input with the helpers in `backend/src/lib/validate.ts` (`jsonBody`, `requiredString`, …).
 * New tables or columns need a new numbered file in `backend/migrations/`. Never change a migration that already exists.
-* HitPay data (staff, locations, roles) comes through the host client, `c.host`, in a backend route. The frontend already has `useCurrentUser`, `useStaff` and `useLocations`.
+* HitPay data (staff, locations, roles) comes through the host client, `c.host`, in a backend route. The frontend already has `useCurrentUser`, `useStaff`, `useRoles` and `useLocations`.
 * Other HitPay data (products, orders, invoices, customers, charges, …) comes through the HitPay integration. See `skills/hitpay-api/skill.md`.
 * Files: `useFiles` in `frontend/src/lib/files.ts`, backed by `/api/files`. Files are sent as they are, never as base64.
 
@@ -79,7 +79,7 @@ A published app runs on Bun, as in the preview, compiled ahead of time and run i
 ## Auth
 
 * See `skills/authentication/skill.md`.
-* Every backend route made with `route()` knows who is signed in: `c.user`, with `role.title`. Protect a route with `route(handler, { roles: ['Owner', 'Manager'] })`.
+* Every backend route made with `route()` knows who is signed in: `c.user`, with `role.title` and `role.permissions`. Protect a route with `route(handler, { permission: 'commerce:manage' })` or `route(handler, { roles: ['Owner', 'Manager'] })`, using what `bun run roles` prints. Never assume which roles exist.
 * Enforce permissions in the backend, not only in the UI. Hiding a button is not a permission check.
 
 ## Required states
@@ -129,7 +129,7 @@ rebuild what is here.
   shifts, pay from their hourly rate, and HitPay sales with commission. Export to Google Sheets.
 * **Team** (`/team`, managers): each staff member's hourly rate and commission.
 
-Managers are Owner, Admin and Manager (`MANAGERS` in `backend/src/lib/shifts.ts`). Times are ISO instants made by
+Managers are the roles with the `commerce:manage` permission (`MANAGE` in `backend/src/lib/shifts.ts`). Times are ISO instants made by
 the browser, so weeks follow the business's clock. A staff id is the HitPay user id: it matches the viewer
 (`c.user.id`), `/staff-app-members` and the `executor.id` of a HitPay charge. Data:
 `backend/migrations/002_shifts.sql`. Clock-in photos use the starter's files, entity type `attendance`.

@@ -23,7 +23,6 @@ const badgeDocs = {
       "green",
     ],
     appearance: ["soft", "outline", "ghost"],
-    role: ["owner", "admin", "manager", "cashier"],
   },
   examples: [
     {
@@ -57,8 +56,8 @@ const badgeDocs = {
 </Badge>`,
     },
     {
-      description: "User role badge",
-      code: `<UserBadge role="admin" />`,
+      description: "User role badge, with the role title HitPay sends",
+      code: `<UserBadge role="Payments Admin" />`,
     },
   ],
   related_components: ["avatar", "banner", "select"],

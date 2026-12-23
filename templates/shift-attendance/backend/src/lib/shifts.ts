@@ -1,13 +1,13 @@
 import { HttpError } from './app.ts'
 import type { Host } from './host.ts'
 import { listIntegrations } from './integrations.ts'
-import type { RoleTitle, Staff, User } from './types.ts'
+import type { Staff, User } from './types.ts'
 
 // What the Shift & Attendance app stores, as the API returns it, and the helpers its routes share. Times are ISO
 // 8601 instants: the browser turns its local week into instants, so a shift follows the business's clock.
 
-/** Roles that plan shifts, approve swaps and see the timesheet. Everyone else sees the roster and clocks in. */
-export const MANAGERS: RoleTitle[] = ['Owner', 'Admin', 'Manager']
+/** Held by the roles that plan shifts, approve swaps and see the timesheet. Everyone else sees the roster and clocks in. */
+export const MANAGE = 'commerce:manage'
 
 /** Clocking in this long after a shift starts counts as late. */
 export const LATE_AFTER_MINUTES = 5
@@ -71,7 +71,7 @@ export type TimesheetRow = {
 }
 
 export function isManager(user: User): boolean {
-  return (MANAGERS as readonly string[]).includes(user.role?.title ?? '')
+  return user.role?.permissions.includes(MANAGE) ?? false
 }
 
 export function displayName(user: User): string {

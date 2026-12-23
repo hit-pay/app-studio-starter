@@ -212,12 +212,6 @@
           "soft",
           "outline",
           "ghost"
-        ],
-        "role": [
-          "owner",
-          "admin",
-          "manager",
-          "cashier"
         ]
       },
       "examples": [
@@ -238,8 +232,8 @@
           "code": "<Badge tone=\"tosca\">\n  Recurring\n  <BadgeRemove />\n</Badge>"
         },
         {
-          "description": "User role badge",
-          "code": "<UserBadge role=\"admin\" />"
+          "description": "User role badge, with the role title HitPay sends",
+          "code": "<UserBadge role=\"Payments Admin\" />"
         }
       ],
       "related_components": [

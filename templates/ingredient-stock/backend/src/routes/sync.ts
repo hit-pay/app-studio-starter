@@ -5,7 +5,7 @@ import {
   addDays,
   give,
   integrationReady,
-  MANAGERS,
+  MANAGE,
   openBatches,
   readSetting,
   readSettings,
@@ -337,6 +337,6 @@ export const settingsRoute = {
       await db.batch([writeSetting('online_location_id', onlineLocationId), writeSetting('expiring_days', String(expiringDays))])
       return json(await readSettings())
     },
-    { roles: MANAGERS },
+    { permission: MANAGE },
   ),
 }
