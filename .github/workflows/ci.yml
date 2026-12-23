@@ -67,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        template: [daily-checklist, shift-attendance, ingredient-stock]
+        template: [daily-checklist, shift-attendance, ingredient-stock, customer-inbox]
     defaults:
       run:
         working-directory: templates/${{ matrix.template }}
