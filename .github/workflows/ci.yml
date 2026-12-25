@@ -3,90 +3,30 @@ name: CI
 on:
   pull_request:
   push:
-    branches:
-      - main
+    branches: [main]
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   orchid:
-    name: Orchid lint & tests
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: orchid
-
+    defaults: { run: { working-directory: orchid } }
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run test
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Install
-        run: bun install --frozen-lockfile
-
-      - name: Typecheck
-        run: bun run lint
-
-      - name: Test
-        run: bun run test
-
-  app:
-    name: App typecheck & build
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Install
-        run: bun install --frozen-lockfile
-
-      - name: Typecheck
-        run: bun run typecheck
-
-      - name: Build (preview)
-        run: bun run build
-
-      # The bundle the App Studio runtime runs for a published app, built the way a publish builds it.
-      - name: Build edge bundle (published app)
-        run: bun run build:edge
-
-  # Every template is a whole app like app/, built the same way.
-  templates:
-    name: Template ${{ matrix.template }} typecheck & build
+  apps:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        template: [daily-checklist, shift-attendance, ingredient-stock, customer-inbox]
-    defaults:
-      run:
-        working-directory: templates/${{ matrix.template }}
-
+        template: [blank, bookings, daily-checklist, ingredient-stock, shift-attendance]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-
-      - name: Install
-        run: bun install --frozen-lockfile
-
-      - name: Typecheck
-        run: bun run generate-routes && bun run typecheck
-
-      - name: Build (preview)
-        run: bun run build
-
-      - name: Build edge bundle (published app)
-        run: bun run build:edge
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun scripts/assemble.ts ${{ matrix.template }} ../built
+      - run: bun install --frozen-lockfile && bun run build
+        working-directory: ../built

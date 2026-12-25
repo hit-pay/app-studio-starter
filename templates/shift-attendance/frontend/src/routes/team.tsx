@@ -3,12 +3,11 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { TeamMember } from 'backend'
 import { useEffect, useState } from 'react'
 
-import { ErrorBanner, LoadingRows } from '@/components/shift/states'
+import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { DataTable, useDataTable } from '@/components/displaying-data/data-table'
 import { FormLayout } from '@/components/layout/form-layout'
 import { PageLayout } from '@/components/layout/page-layout'
 import { call } from '@/lib/api'
-import { useLocations } from '@/lib/locations'
 import { Banner, BannerDescription } from '@ui/banner'
 import { Field, FieldDescription, FieldGroup, FieldLabel } from '@ui/field'
 import { Input } from '@ui/input'
@@ -18,20 +17,17 @@ export const Route = createFileRoute('/team')({ component: Team })
 
 function Team() {
   const queryClient = useQueryClient()
-  const locations = useLocations()
   const team = useQuery({ queryKey: ['team'], queryFn: () => call('GET', '/api/team') })
   const [editing, setEditing] = useState<TeamMember | null>(null)
   const [rate, setRate] = useState('')
-  const [commission, setCommission] = useState('')
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     setRate(editing ? String(editing.hourlyRate) : '')
-    setCommission(editing ? String(editing.commissionPercent) : '')
     setError(null)
   }, [editing])
 
   const save = useMutation({
-    mutationFn: () => call('PUT', '/api/team/:staffId', { params: { staffId: editing!.staffId }, body: { hourlyRate: rate, commissionPercent: commission } }),
+    mutationFn: () => call('PUT', '/api/team/:staffId', { params: { staffId: editing!.staffId }, body: { hourlyRate: rate } }),
     onMutate: () => setError(null),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['team'] })
@@ -42,8 +38,6 @@ function Team() {
     onError: (failure) => setError(failure.message),
   })
 
-  const locationNames = (ids: string[]) =>
-    ids.map((id) => locations.data?.find((location) => location.id === id)?.name).filter(Boolean).join(', ') || 'Every location'
   const table = useDataTable({
     schema: {
       key: 'team',
@@ -51,22 +45,18 @@ function Team() {
       search: { placeholder: 'Search staff' },
       rowActions: ['edit'],
       pagination: { pageSize: 50 },
-      emptyState: { title: 'No staff yet', description: 'Give staff access to this app in App Studio.', media: 'icon' },
+      emptyState: { title: 'No staff yet', description: 'Share this app with your staff in Studio.', media: 'icon' },
       columns: [
         { key: 'name', title: 'Staff', locked: true },
         { key: 'role', title: 'Role' },
-        { key: 'locations', title: 'Locations' },
         { key: 'rate', title: 'Hourly rate', search: false },
-        { key: 'commission', title: 'Commission', search: false },
       ],
     },
     data: (team.data ?? []).map((member) => ({
       id: member.staffId,
       name: member.name,
-      role: member.role ?? '',
-      locations: locationNames(member.locationIds),
+      role: member.role ?? 'Owner',
       rate: member.hourlyRate ? member.hourlyRate.toFixed(2) : 'Not set',
-      commission: member.commissionPercent ? `${member.commissionPercent}%` : '—',
     })),
   })
   const open = (id: string) => setEditing(team.data?.find((member) => member.staffId === id) ?? null)
@@ -98,11 +88,6 @@ function Team() {
             <FieldLabel htmlFor="hourly-rate">Hourly rate</FieldLabel>
             <Input id="hourly-rate" inputMode="decimal" value={rate} onChange={(event) => setRate(event.target.value)} />
             <FieldDescription>Worked hours times this rate is their pay on the timesheet.</FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="commission">Commission (%)</FieldLabel>
-            <Input id="commission" inputMode="decimal" value={commission} onChange={(event) => setCommission(event.target.value)} />
-            <FieldDescription>Of the HitPay sales they take.</FieldDescription>
           </Field>
         </FieldGroup>
       </FormLayout>

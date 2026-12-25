@@ -1,12 +1,12 @@
-import { AddRegular, CalendarRegular, CopyRegular, LeftRegular, RightRegular } from '@mingcute/react/core-regular'
+import { AddRegular, CopyRegular, LeftRegular, RightRegular } from '@mingcute/react/core-regular'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import type { Shift } from 'backend'
 import { useState } from 'react'
 
-import { LocationSelect } from '@/components/shift/location-select'
+import { LocationSelect } from '@/components/app/location-select'
 import { ShiftDialog, draftFrom, type ShiftDraft } from '@/components/shift/shift-dialog'
-import { ErrorBanner, LoadingRows, WaitingForAccess } from '@/components/shift/states'
+import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { SwapDialog } from '@/components/shift/swap-dialog'
 import { Empty } from '@/components/displaying-data/empty'
 import { MetricCard } from '@/components/displaying-data/metric-card'
@@ -36,7 +36,6 @@ function Schedule() {
   const [locationId, setLocationId] = useState<string | null>(null)
   const [editing, setEditing] = useState<ShiftDraft | null>(null)
   const [swapping, setSwapping] = useState<Shift | null>(null)
-  const [calendarWaiting, setCalendarWaiting] = useState(false)
 
   const end = addDays(start, 7)
   const days = Array.from({ length: 7 }, (_, index) => addDays(start, index))
@@ -59,25 +58,8 @@ function Schedule() {
     onError: (error) => toast.add({ title: 'Could not copy the week', description: error.message, type: 'error' }),
   })
 
-  const sendToCalendar = useMutation({
-    mutationFn: () => call('POST', '/api/shifts/send-to-calendar', { body: { from: start.toISOString(), to: end.toISOString() } }),
-    onSuccess: (result) => {
-      setCalendarWaiting(result.status === 'waiting')
-      if (result.status !== 'ready') return
-      void queryClient.invalidateQueries({ queryKey: ['shifts'] })
-      toast.add({
-        title: result.sent ? `Sent ${result.sent} shifts to Google Calendar` : 'Every shift is already in Google Calendar',
-        description: result.remaining ? `${result.remaining} left: send again to add them.` : undefined,
-        type: 'success',
-      })
-    },
-    onError: (error) => toast.add({ title: 'Could not send to Google Calendar', description: error.message, type: 'error' }),
-  })
-
   const shown = (shifts.data ?? []).filter((shift) => !locationId || shift.locationId === locationId)
-  const people = (staff.data ?? []).filter(
-    (member) => !locationId || member.locations.some((location) => location.id === locationId) || shown.some((shift) => shift.staffId === member.id),
-  )
+  const people = staff.data ?? []
   const locationName = (id: string) => locations.data?.find((location) => location.id === id)?.name ?? ''
   const plannedMinutes = shown.reduce((sum, shift) => sum + Math.max(0, (Date.parse(shift.endsAt) - Date.parse(shift.startsAt)) / 60_000 - shift.breakMinutes), 0)
 
@@ -101,7 +83,7 @@ function Schedule() {
       }
     >
       <div className="flex flex-col gap-6">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <MetricCard loading={shifts.isPending} title="Shifts" content={String(shown.length)} />
           <MetricCard loading={shifts.isPending} title="Planned hours" content={formatHours(Math.round(plannedMinutes))} />
           <MetricCard loading={shifts.isPending} title="Staff on the roster" content={String(new Set(shown.map((shift) => shift.staffId)).size)} />
@@ -125,13 +107,8 @@ function Schedule() {
               <CopyRegular data-icon="inline-start" />
               Copy to next week
             </Button>
-            <Button size="sm" variant="outline" disabled={sendToCalendar.isPending || shown.length === 0} onClick={() => sendToCalendar.mutate()}>
-              <CalendarRegular data-icon="inline-start" />
-              {sendToCalendar.isPending ? 'Sending…' : 'Send to Google Calendar'}
-            </Button>
           </div>
         ) : null}
-        {calendarWaiting ? <WaitingForAccess integration="Google Calendar" purpose="It adds each shift to the connected calendar." /> : null}
 
         {shifts.isPending || staff.isPending ? (
           <LoadingRows rows={5} />
@@ -140,7 +117,7 @@ function Schedule() {
         ) : staff.error ? (
           <ErrorBanner error={staff.error} onRetry={() => staff.refetch()} />
         ) : people.length === 0 ? (
-          <Empty media="icon" title="No staff here yet" description="Give staff access to this app in App Studio to plan their shifts." />
+          <Empty media="icon" title="No staff here yet" description="Share this app with your staff in Studio to plan their shifts." />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-oc-border">
             <table className="w-full min-w-[56rem] border-collapse text-sm">
@@ -159,7 +136,7 @@ function Schedule() {
                   <tr key={member.id} className="border-t border-oc-border align-top">
                     <td className="px-3 py-2">
                       <div className="font-medium">{member.name ?? 'Unnamed'}</div>
-                      <div className="text-xs text-oc-muted-foreground">{member.role?.title ?? ''}</div>
+                      <div className="text-xs text-oc-muted-foreground">{member.role ?? ''}</div>
                     </td>
                     {days.map((day) => {
                       const cell = shown.filter((shift) => shift.staffId === member.id && sameDay(new Date(shift.startsAt), day))
@@ -191,7 +168,7 @@ function Schedule() {
                                 aria-label={`Add a shift for ${member.name ?? 'staff'} on ${formatDay(day)}`}
                                 className="hidden h-6 items-center justify-center rounded-md border border-dashed border-oc-border text-oc-muted-foreground group-hover:flex"
                                 onClick={() =>
-                                  setEditing({ id: null, staffId: member.id, locationId: locationId ?? member.locations[0]?.id ?? null, day, start: '09:00', end: '17:00', breakMinutes: '60', note: '' })
+                                  setEditing({ id: null, staffId: member.id, locationId: locationId ?? locations.data?.[0]?.id ?? null, day, start: '09:00', end: '17:00', breakMinutes: '60', note: '' })
                                 }
                               >
                                 <AddRegular className="size-3.5" />

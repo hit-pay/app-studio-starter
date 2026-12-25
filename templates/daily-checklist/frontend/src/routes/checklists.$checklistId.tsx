@@ -4,8 +4,8 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import type { Checklist, ChecklistKind } from 'backend'
 import { useEffect, useState } from 'react'
 
-import { LocationSelect } from '@/components/checklist/location-select'
-import { ErrorBanner, LoadingRows } from '@/components/checklist/states'
+import { LocationSelect } from '@/components/app/location-select'
+import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { Select } from '@/components/form/select'
 import { FormLayout } from '@/components/layout/form-layout'
 import { PageLayout } from '@/components/layout/page-layout'
@@ -166,7 +166,7 @@ function ChecklistEditor() {
                 <Checkbox id="cash-count" checked={draft.cashCount} onCheckedChange={(checked) => update({ cashCount: checked === true })} />
                 <div className="flex flex-col gap-0.5">
                   <FieldLabel htmlFor="cash-count">Count the cash</FieldLabel>
-                  <FieldDescription>Staff enter the cash in the drawer, compared with the day's HitPay cash sales.</FieldDescription>
+                  <FieldDescription>Staff enter the cash in the drawer.</FieldDescription>
                 </div>
               </Field>
             ) : null}

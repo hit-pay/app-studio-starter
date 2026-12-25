@@ -1,9 +1,6 @@
 import type { MovementKind, StockStatus } from 'backend'
 
-import { useCurrentUser } from '@/lib/current-user'
-
-/** Held by the roles that manage ingredients, recipes and settings; the backend enforces the same permission. */
-const MANAGE = 'commerce:manage'
+import { useMay } from '@/lib/current-user'
 
 /** The units an ingredient can be kept in; the backend accepts the same list. */
 export const UNITS = ['g', 'kg', 'ml', 'l', 'pcs', 'pack', 'bottle', 'can', 'box', 'tray'] as const
@@ -20,10 +17,7 @@ export const STATUS_LABEL: Record<StockStatus, string> = { ok: 'In stock', low: 
 
 export const WASTE_REASONS = ['Expired', 'Spoiled', 'Damaged', 'Kitchen mistake', 'Staff meal', 'Other'] as const
 
-export function useIsManager(): boolean {
-  const { data } = useCurrentUser()
-  return data?.role?.permissions.includes(MANAGE) ?? false
-}
+export const useIsManager = (): boolean => useMay('manage')
 
 /** `YYYY-MM-DD` of a local date. */
 export function dayString(date: Date): string {

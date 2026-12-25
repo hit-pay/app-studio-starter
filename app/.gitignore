@@ -1,8 +1,6 @@
 node_modules
 .DS_Store
 .env
-*.local
-frontend/dist
-backend/src/migrations.gen.ts
-dist-edge
-dist-edge.tgz
+dist
+data
+frontend/src/routeTree.gen.ts

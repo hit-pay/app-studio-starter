@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS checklists (
   title TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('opening', 'closing', 'other')),
   location_id TEXT,
-  -- Ask for the counted cash on completion and compare it with the day's HitPay cash sales.
+  -- Ask for the counted cash on completion.
   cash_count INTEGER NOT NULL DEFAULT 0,
   created_by TEXT NOT NULL,
   created_at TEXT NOT NULL,
@@ -36,8 +36,6 @@ CREATE TABLE IF NOT EXISTS checklist_runs (
   completed_by_name TEXT,
   completed_at TEXT,
   cash_counted REAL,
-  cash_expected REAL,
-  currency TEXT,
   note TEXT,
   UNIQUE (checklist_id, location_id, run_date)
 );

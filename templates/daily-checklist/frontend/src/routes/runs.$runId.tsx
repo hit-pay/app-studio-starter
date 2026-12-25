@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { CashCount } from '@/components/checklist/cash-count'
 import { ItemPhotos } from '@/components/checklist/item-photos'
 import { RunBadge } from '@/components/checklist/run-badge'
-import { ErrorBanner, LoadingRows } from '@/components/checklist/states'
+import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { DetailCard } from '@/components/displaying-data/detail-card'
 import { PageLayout } from '@/components/layout/page-layout'
 import { useConfirmationModal } from '@/components/overlays/confirmation-modal'
@@ -148,8 +148,8 @@ function RunPage() {
           <div className="flex flex-col gap-8">
             {data.cashCount ? (
               <section className="flex flex-col gap-4">
-                <FormSection title="Cash count" description="Compared with the day's cash sales in HitPay." />
-                <CashCount locationId={data.locationId} date={data.date} counted={counted} onCountedChange={setCounted} />
+                <FormSection title="Cash count" />
+                <CashCount counted={counted} onCountedChange={setCounted} />
               </section>
             ) : null}
             <Field>
@@ -176,15 +176,7 @@ function RunPage() {
               { key: 'at', label: 'At', value: data.completedAt ? formatTime(data.completedAt) : '—' },
               ...(data.cashCount
                 ? [
-                    { key: 'counted', label: 'Cash counted', value: data.cashCounted === null ? '—' : formatMoney(data.cashCounted, data.currency) },
-                    {
-                      key: 'expected',
-                      label: 'Cash sales in HitPay',
-                      value: data.cashExpected === null ? 'Not available' : formatMoney(data.cashExpected, data.currency),
-                    },
-                    ...(data.cashCounted !== null && data.cashExpected !== null
-                      ? [{ key: 'diff', label: 'Difference', value: formatMoney(data.cashCounted - data.cashExpected, data.currency) }]
-                      : []),
+                    { key: 'counted', label: 'Cash counted', value: data.cashCounted === null ? '—' : formatMoney(data.cashCounted) },
                   ]
                 : []),
               ...(data.note ? [{ key: 'note', label: 'Note', value: data.note, colSpan: 2 }] : []),

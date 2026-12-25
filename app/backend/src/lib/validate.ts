@@ -1,4 +1,4 @@
-import { HttpError } from './app.ts'
+import { HttpError } from './errors.ts'
 
 // Guards for request input. Input from the browser is untrusted even though the frontend is typed, so every route
 // reads its query and body through these: a bad value answers 400 with a message the page can show.

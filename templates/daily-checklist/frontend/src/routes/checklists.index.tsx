@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 
-import { ErrorBanner, LoadingRows } from '@/components/checklist/states'
+import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { DataTable, useDataTable } from '@/components/displaying-data/data-table'
 import { PageLayout } from '@/components/layout/page-layout'
 import { useConfirmationModal } from '@/components/overlays/confirmation-modal'
@@ -86,7 +86,7 @@ function Checklists() {
           table={table}
           cells={{
             kind: (value) => <Badge tone="grey">{KIND_LABEL[value as keyof typeof KIND_LABEL]}</Badge>,
-            cashCount: (value) => (value ? <Badge tone="purple">Compared with HitPay</Badge> : <span className="text-oc-muted-foreground">—</span>),
+            cashCount: (value) => (value ? <Badge tone="purple">Counted</Badge> : <span className="text-oc-muted-foreground">—</span>),
           }}
           onRowClick={(row) => edit(row.id)}
           onEmptyAction={() => edit('new')}

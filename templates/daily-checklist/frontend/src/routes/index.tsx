@@ -1,9 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { LocationSelect } from '@/components/checklist/location-select'
+import { LocationSelect } from '@/components/app/location-select'
 import { RunBadge } from '@/components/checklist/run-badge'
-import { ErrorBanner, LoadingRows } from '@/components/checklist/states'
+import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { DataList } from '@/components/displaying-data/data-list'
 import { Empty } from '@/components/displaying-data/empty'
 import { PageLayout } from '@/components/layout/page-layout'

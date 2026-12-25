@@ -1,14 +1,12 @@
 import { HttpError } from './app.ts'
 import { db, type Statement } from './db.ts'
-import type { Host } from './host.ts'
-import { listIntegrations } from './integrations.ts'
-import type { User } from './types.ts'
+import { may, type User } from './types.ts'
 
 // What the Ingredient Stock app stores, as the API returns it, and the helpers its routes share. Quantities are in
 // the ingredient's own unit. Stock is per location: a sale takes from the location of its HitPay order.
 
 /** Held by the roles that manage ingredients, recipes and settings. Everyone else receives, wastes and counts stock. */
-export const MANAGE = 'commerce:manage'
+export const MANAGE = 'manage'
 
 export const UNITS = ['g', 'kg', 'ml', 'l', 'pcs', 'pack', 'bottle', 'can', 'box', 'tray'] as const
 
@@ -76,7 +74,7 @@ export type Settings = {
 }
 
 export function isManager(user: User): boolean {
-  return user.role?.permissions.includes(MANAGE) ?? false
+  return may(user, MANAGE)
 }
 
 export function displayName(user: User): string {
@@ -108,15 +106,6 @@ export function statusOf(quantity: number, minQuantity: number): StockStatus {
   return 'ok'
 }
 
-/**
- * Whether the owner allowed `key` for this app and it is connected. A route checks this before calling the
- * integration, so the page can show "Waiting for access" instead of an error.
- */
-export async function integrationReady(host: Host, key: string): Promise<boolean> {
-  const { integrations } = await listIntegrations(host)
-  const integration = integrations.find((item) => item.key === key)
-  return integration?.status === 'granted' && integration.connected && !integration.needs_reconnect
-}
 
 type Row = Record<string, unknown>
 

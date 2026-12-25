@@ -1,7 +1,6 @@
 import { HttpError, json, route, type Json } from '../lib/app.ts'
 import { db, type Statement } from '../lib/db.ts'
-import { IntegrationError, nangoRequest } from '../lib/integrations.ts'
-import { integrationReady, MANAGE, round } from '../lib/stock.ts'
+import { MANAGE, round } from '../lib/stock.ts'
 import { jsonBody, optionalString, requiredNumber, requiredString } from '../lib/validate.ts'
 
 // Recipes: how much of each ingredient one unit of a HitPay product uses. Products come from HitPay through the
@@ -51,24 +50,13 @@ function variationLabel(variation: HitPayVariation): string {
 export const products = {
   GET: route(
     async (c) => {
-      if (!(await integrationReady(c.host, 'hitpay'))) return json({ status: 'waiting' as const })
+      if (!(await c.host.ready('hitpay'))) return json({ status: 'waiting' as const })
       const page = Math.round(requiredNumber(c.query.get('page') ?? 1, 'Page', { min: 1, max: 10_000 }))
       const search = optionalString(c.query.get('search'), 'Search', 100)
 
-      let response
-      try {
-        response = await nangoRequest<ProductPage>(c.host, {
-          integration: 'hitpay',
-          path: '/v1/products',
-          query: { page, per_page: PAGE_SIZE, ...(search ? { keywords: search } : {}) },
-        })
-      } catch (error) {
-        if (error instanceof IntegrationError) throw new HttpError(502, `HitPay: ${error.message}`)
-        throw error
-      }
-      if (!response) return json({ status: 'waiting' as const })
+      const body = await c.host.request<ProductPage>('hitpay', { path: '/v1/products', query: { page, per_page: PAGE_SIZE, ...(search ? { keywords: search } : {}) } })
 
-      const items = response.body.data ?? []
+      const items = body.data ?? []
       const ids = items.map((item) => item.id)
       const withRecipes = new Map<string, (string | null)[]>()
       if (ids.length > 0) {
@@ -90,7 +78,7 @@ export const products = {
         variations: (item.variations ?? []).map((variation) => ({ id: variation.id, label: variationLabel(variation) })),
         recipes: withRecipes.get(item.id) ?? [],
       }))
-      const meta = response.body.meta ?? {}
+      const meta = body.meta ?? {}
       return json({ status: 'ready' as const, products: list, page: meta.current_page ?? page, total: meta.total ?? list.length, pageSize: PAGE_SIZE })
     },
     { permission: MANAGE },

@@ -9,10 +9,10 @@ import { MetricCard } from '@/components/displaying-data/metric-card'
 import { PageLayout } from '@/components/layout/page-layout'
 import { ExpiryBadge, StockBadge } from '@/components/stock/badges'
 import { BatchesDialog } from '@/components/stock/batches-dialog'
-import { LocationSelect } from '@/components/stock/location-select'
+import { LocationSelect } from '@/components/app/location-select'
 import { ReceiveDialog } from '@/components/stock/receive-dialog'
 import { SettingsDialog } from '@/components/stock/settings-dialog'
-import { ErrorBanner, LoadingRows } from '@/components/stock/states'
+import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { SyncBanners } from '@/components/stock/sync-banners'
 import { WasteDialog, type WasteTarget } from '@/components/stock/waste-dialog'
 import { call } from '@/lib/api'
@@ -112,14 +112,14 @@ function Stock() {
           </Banner>
         ) : null}
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <MetricCard loading={stock.isPending} icon={<PackageRegular />} iconColor="blue" title="Ingredients" content={String(rows.length)} />
-          <MetricCard loading={stock.isPending} icon={<WarningRegular />} iconColor={low ? 'red' : 'grey'} title="Low or out of stock" content={String(low)} />
+          <MetricCard loading={stock.isPending} icon={<WarningRegular />} iconColor={low ? 'red' : 'grey'} title="Low or out" content={String(low)} />
           <MetricCard
             loading={stock.isPending}
             icon={<Alarm1Regular />}
             iconColor={expiring ? 'red' : 'grey'}
-            title="Expired or expiring"
+            title="Expiring"
             info
             tooltip={`Ingredients with stock that expired or expires within ${expiringDays} days.`}
             content={String(expiring)}
@@ -128,7 +128,7 @@ function Stock() {
             loading={syncStatus.isPending}
             icon={<Refresh1Regular />}
             iconColor="grey"
-            title="Updated from HitPay"
+            title="Updated"
             content={state.phase === 'syncing' ? 'Syncing…' : lastSynced ? timeAgo(lastSynced) : 'Not yet'}
             footer={
               <Button variant="link" size="sm" className="px-0" disabled={state.phase === 'syncing'} onClick={syncNow}>

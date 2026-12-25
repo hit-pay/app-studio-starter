@@ -1,21 +1,15 @@
 import type { BunRequest } from 'bun'
 
-import { viewerOf } from './auth.ts'
-import { createHost, type Host } from './host.ts'
-import type { User } from './types.ts'
+import { inStudio } from './env.ts'
+import { HttpError } from './errors.ts'
+import { Host } from './host.ts'
+import { someone } from './pretend.ts'
+import { may, type User } from './types.ts'
 
-// The backend is Bun.serve's own router: src/index.ts maps each path to its handlers, and every handler is made
-// with route(), which signs in the viewer, checks roles, and turns errors into JSON the page can show.
+export { HttpError }
 
-/** A problem the user should see: the message reaches the page, with this HTTP status. */
-export class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message)
-  }
-}
+// The backend is Bun.serve's own router: src/index.ts maps each path to its handlers, and every handler is made with
+// route(), which knows who is signed in, checks the permission, and turns errors into JSON the page can show.
 
 /** A JSON response that carries its body's type, so the frontend's `call()` knows what it gets back. */
 export type Json<T> = Response & { readonly __body?: T }
@@ -24,7 +18,7 @@ export function json<T>(data: T, status = 200): Json<T> {
   return Response.json(data, { status }) as Json<T>
 }
 
-/** What a handler gets: the request, its path params and query, the signed-in user, and the host client. */
+/** What a handler gets: the request, its path params and query, who is signed in, and Studio. */
 export type Context<Path extends string> = {
   req: BunRequest<Path>
   params: BunRequest<Path>['params']
@@ -34,26 +28,19 @@ export type Context<Path extends string> = {
 }
 
 /**
- * A route handler for Bun.serve. Every route needs a signed-in user (from the gateway's viewer header); pass
- * `roles` to allow only the roles with those titles, or `permission` to allow every role that holds it. Throw HttpError for a problem the user should see.
+ * A handler of one route. Everyone who opens the app was given it by the owner. For what not all of them may do, pass a
+ * `permission` that studio.json lists. Throw HttpError for a problem the user should see.
  */
 export function route<Path extends string, R extends Response>(
   handle: (c: Context<Path>) => R | Promise<R>,
-  options: { roles?: readonly string[]; permission?: string } = {},
+  { permission }: { permission?: string } = {},
 ): (req: BunRequest<Path>) => Promise<R> {
   return async (req) => {
     try {
-      const user = viewerOf(req)
-      if (options.roles) {
-        const title = user.role?.title
-        if (!title || !options.roles.includes(title)) {
-          throw new HttpError(403, 'You do not have permission to do this.')
-        }
-      }
-      if (options.permission && !user.role?.permissions.includes(options.permission)) {
-        throw new HttpError(403, 'You do not have permission to do this.')
-      }
-      const host = createHost({ cookie: req.headers.get('cookie') ?? '', grants: req.headers.get('x-app-studio-grants') })
+      const user = userOf(req)
+      if (permission) needs(user, permission)
+      const host = new Host(req.headers.get('x-studio-app-token') ?? '')
+
       return await handle({ req, params: req.params, query: new URL(req.url).searchParams, user, host })
     } catch (error) {
       return errorResponse(error) as R
@@ -61,10 +48,24 @@ export function route<Path extends string, R extends Response>(
   }
 }
 
-/** The JSON error the page shows: the HttpError's message, or a generic one for anything unexpected. */
-export function errorResponse(error: unknown): Response {
+/** Refuses who was not given this permission. */
+export function needs(user: User, permission: string): void {
+  if (!may(user, permission)) throw new HttpError(403, 'Your role does not allow this. Ask the owner of the business.')
+}
+
+/** Studio signs people in and says who it is with each request. Nobody else can reach this server. */
+function userOf(req: Request): User {
+  if (!inStudio) return someone
+  const header = req.headers.get('x-studio-viewer')
+  if (!header || !req.headers.has('x-studio-app-token')) throw new HttpError(401, 'Open this app from Studio.')
+
+  return JSON.parse(Buffer.from(header, 'base64url').toString()) as User
+}
+
+function errorResponse(error: unknown): Response {
   if (error instanceof HttpError) return Response.json({ error: error.message }, { status: error.status })
   console.error(error)
+
   return Response.json({ error: 'Something went wrong. Please try again.' }, { status: 500 })
 }
 

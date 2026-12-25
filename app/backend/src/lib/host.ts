@@ -1,111 +1,91 @@
-import { env } from './env.ts'
+import { HttpError } from './errors.ts'
+import { inStudio, STUDIO_API_URL } from './env.ts'
+import { pretend } from './pretend.ts'
+import type { Location, Staff } from './types.ts'
 
-// The App Studio host API: /staff-app-members, /locations, /roles, /integrations. Every call carries the viewer's
-// cookie (or, in an agent script, the run's token) and the app token the host issues for the app secret.
+/** A service that the owner allowed this app to use. `hitpay` is the business itself, only to read. */
+export type Service = { key: string; name: string; access: 'read' | 'write'; status: 'connected' | 'needs_sign_in' | 'removed' }
 
-const USER_TOKEN_COOKIE = 'app_studio_user_token'
-// Refresh this long before the token expires.
-const REFRESH_EARLY_MS = 30_000
-// Without an integration session, ask again after this long, so a newly allowed integration shows up.
-const NO_INTEGRATION_RECHECK_MS = 60_000
-
-export type NangoSession = { mcpUrl: string; token: string; expiresAt: number }
-
-type AppToken = { token: string; expiresAt: number; nango: NangoSession | null; grants: string | null }
-
-// One app token per worker: it belongs to the app, not to a viewer.
-let cached: AppToken | null = null
-let inflight: Promise<AppToken> | null = null
-
-export type Host = {
-  get<T>(endpoint: string): Promise<T>
-  post<T>(endpoint: string, body?: unknown): Promise<T>
-  /** The Nango session for the integrations the owner allowed, or null before any is allowed. Server only. */
-  nangoSession(): Promise<NangoSession | null>
+export type ServiceRequest = {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  /** The path in the service's own documentation, such as `/v1/products`. */
+  path: string
+  /** An array is sent once per item: name it `statuses[]` when the service expects that. */
+  query?: Record<string, string | number | (string | number)[]>
+  /** Sent as JSON. */
+  body?: unknown
 }
 
-/**
- * A host client for one caller. `cookie` is the viewer's Cookie header; `grants` is the
- * x-app-studio-grants header the gateway sent, which changes when the owner allows or removes an integration.
- */
-export function createHost({ cookie, grants }: { cookie: string; grants: string | null }): Host {
-  async function appToken(): Promise<AppToken> {
-    if (!cookie.split(';').some((part) => part.trim().startsWith(`${USER_TOKEN_COOKIE}=`))) {
-      throw new Error('Open this app from the HitPay dashboard.')
-    }
-    if (cached && grants !== null && grants !== cached.grants) cached = null
-    if (cached && Date.now() < cached.expiresAt - REFRESH_EARLY_MS) return cached
+/** The service answered with an error. */
+export class ServiceError extends HttpError {
+  constructor(readonly service: string, readonly answered: number) {
+    super(502, answered === 404 ? 'This was not found at the connected service.' : 'The connected service refused this. Try again later.')
+  }
+}
 
-    inflight ??= fetchAppToken(cookie).finally(() => {
-      inflight = null
+const KEEP_MS = 5 * 60_000
+let places: { at: number; all: Location[] } | undefined
+
+/** Studio, for one request: who can open the app, the business's places, and the connected services. */
+export class Host {
+  constructor(private readonly token: string) {}
+
+  /** Everyone who can open this app. */
+  async staff(): Promise<Staff[]> {
+    return (await this.ask<{ data: Staff[] }>('GET', '/people')).data
+  }
+
+  async locations(): Promise<Location[]> {
+    if (places && Date.now() - places.at < KEEP_MS) return places.all
+    const found = await this.request<{ data?: { id: string; name: string | null }[] }>('hitpay', { path: '/v1/locations', query: { per_page: 100 } })
+      .then((answer) => answer.data ?? [], () => null)
+    const all = (found ?? []).map(({ id, name }) => ({ id, name: name?.trim() || 'Unnamed location' }))
+    if (all.length === 0) all.push({ id: 'main', name: 'Main shop' })
+    // What was not answered is asked again.
+    if (found) places = { at: Date.now(), all }
+
+    return all
+  }
+
+  /** The connected services that this app may use now. */
+  async services(): Promise<Service[]> {
+    return (await this.ask<{ data: Service[] }>('GET', '/services')).data
+  }
+
+  /** Whether a service can be used. Ask this first, and say in the page what to connect when it cannot. */
+  async ready(key: string): Promise<boolean> {
+    return (await this.services()).some((one) => one.key === key && one.status === 'connected')
+  }
+
+  /** Asks a service. Studio adds the sign-in: never send a key. A draft can only GET. */
+  async request<T = unknown>(key: string, { method = 'GET', path, query, body }: ServiceRequest): Promise<T> {
+    const texts = Object.entries(query ?? {}).map(([name, value]) => [name, Array.isArray(value) ? value.map(String) : String(value)])
+    const answer = await this.ask<{ status: number; body: T }>('POST', `/services/${encodeURIComponent(key)}/request`, {
+      method, path, query: Object.fromEntries(texts), ...(body === undefined ? {} : { body }),
     })
-    try {
-      cached = await inflight
-      return cached
-    } catch (error) {
-      cached = null
-      throw error
+    if (answer.status >= 300) {
+      // What it said can hold details that are not for everyone.
+      console.error(`${key} answered ${answer.status} to ${method} ${path}`)
+      throw new ServiceError(key, answer.status)
     }
+
+    return answer.body
   }
 
-  async function send<T>(method: string, endpoint: string, body?: unknown): Promise<T> {
-    const { token } = await appToken()
-    const headers = new Headers({ accept: 'application/json', authorization: `Bearer ${token}`, cookie })
-    if (body !== undefined) headers.set('content-type', 'application/json')
+  private async ask<T>(method: string, path: string, body?: unknown): Promise<T> {
+    if (!inStudio) return pretend(path, body) as T
+    const response = await fetch(`${STUDIO_API_URL}/v1/app${path}`, {
+      method,
+      headers: { authorization: `Bearer ${this.token}`, ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(40_000),
+    }).catch(() => null)
+    if (response?.ok) return (await response.json()) as T
+    if (response?.status === 401) throw new HttpError(401, 'Your session has ended. Open the app again.')
 
-    const response = await fetch(endpointUrl(endpoint), { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
-    if (!response.ok) {
-      throw new Error(`The HitPay request failed (HTTP ${response.status}, ${method} ${endpoint}).`)
-    }
-    if (response.status === 204) return undefined as T
-
-    return (await response.json()) as T
+    // These say what an admin can do about it.
+    const said = ((await response?.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message
+    if (response && said && [400, 403, 409, 413, 429].includes(response.status)) throw new HttpError(response.status, said)
+    throw new HttpError(502, 'Studio cannot be reached right now. Try again in a moment.')
   }
-
-  return {
-    get: (endpoint) => send('GET', endpoint),
-    post: (endpoint, body) => send('POST', endpoint, body),
-    nangoSession: async () => (await appToken()).nango,
-  }
-}
-
-/** The host client an agent script uses during generation: it acts as the person who started the run. */
-export function createRunHost(): Host {
-  return createHost({ cookie: `${USER_TOKEN_COOKIE}=${env('APP_STUDIO_USER_TOKEN')}`, grants: null })
-}
-
-function endpointUrl(endpoint: string): string {
-  const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
-  return new URL(`/api/apps/${encodeURIComponent(env('APP_STUDIO_APP_ID'))}${path}`, `${env('APP_STUDIO_PROXY_URL')}/`).toString()
-}
-
-async function fetchAppToken(cookie: string): Promise<AppToken> {
-  const response = await fetch(endpointUrl('/token'), {
-    headers: { cookie, authorization: `Bearer ${env('APP_STUDIO_APP_SECRET')}` },
-  })
-  if (!response.ok) {
-    throw new Error(`Unable to get the app token (HTTP ${response.status}).`)
-  }
-
-  const body = (await response.json()) as { token?: string; expiresIn?: number; nango?: unknown; grants?: unknown }
-  if (!body.token) throw new Error('The app token response has no token.')
-
-  const nango = parseNango(body.nango)
-  const expiresIn = typeof body.expiresIn === 'number' && body.expiresIn > 0 ? body.expiresIn : 0
-
-  return {
-    token: body.token,
-    expiresAt: Math.min(Date.now() + expiresIn * 1000, nango?.expiresAt ?? Date.now() + NO_INTEGRATION_RECHECK_MS + REFRESH_EARLY_MS),
-    nango,
-    grants: typeof body.grants === 'string' ? body.grants : null,
-  }
-}
-
-function parseNango(value: unknown): NangoSession | null {
-  if (value === null || typeof value !== 'object') return null
-  const { mcp_url: mcpUrl, token, expires_at: expiresAt } = value as Record<string, unknown>
-  if (typeof mcpUrl !== 'string' || typeof token !== 'string' || typeof expiresAt !== 'string') return null
-  const expiresAtMs = Date.parse(expiresAt)
-
-  return Number.isNaN(expiresAtMs) ? null : { mcpUrl, token, expiresAt: expiresAtMs }
 }

@@ -1,0 +1,15 @@
+{
+  "name": "Bookings",
+  "icon": "calendar",
+  "pages": [
+    { "path": "/", "title": "Calendar", "icon": "calendar" },
+    { "path": "/bookings", "title": "Bookings", "icon": "list" },
+    { "path": "/services", "title": "Services", "icon": "tag", "permission": "setup" },
+    { "path": "/team", "title": "Team", "icon": "people", "permission": "setup" }
+  ],
+  "actions": [{ "label": "New booking", "path": "/?new=now", "icon": "plus" }],
+  "data": ["customers:read"],
+  "secrets": [],
+  "permissions": [{ "key": "setup", "title": "Change services and who takes bookings" }],
+  "roles": [{ "name": "Manager", "permissions": ["setup"] }, { "name": "Front desk", "permissions": [] }]
+}

@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { DataTable, useDataTable } from '@/components/displaying-data/data-table'
 import { PageLayout } from '@/components/layout/page-layout'
 import { RecipeDialog } from '@/components/stock/recipe-dialog'
-import { ErrorBanner, LoadingRows, WaitingForAccess } from '@/components/stock/states'
+import { ErrorBanner, LoadingRows, WaitingForAccess } from '@/components/app/states'
 import { call } from '@/lib/api'
 import { Badge } from '@ui/badge'
 

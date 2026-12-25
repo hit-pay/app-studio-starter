@@ -3,13 +3,12 @@ import { day, displayName, isManager, PHOTO_ENTITY, photoOwner, type RunDetail, 
 import { db } from '../lib/db.ts'
 import { jsonBody, oneOf, optionalString, requiredNumber, requiredString } from '../lib/validate.ts'
 import { loadChecklists } from './checklists.ts'
-import { cashSales } from './sales.ts'
 
 const PAGE_SIZE = 20
 
 // `done` counts ticked items that are still on the checklist, `total` the items on it now.
 const SUMMARY_COLUMNS = `r.id, r.checklist_id, c.title, c.kind, c.cash_count, r.location_id, r.run_date, r.status,
-  r.completed_by_name, r.completed_at, r.cash_counted, r.cash_expected, r.currency, r.note,
+  r.completed_by_name, r.completed_at, r.cash_counted, r.note,
   (SELECT COUNT(*) FROM checklist_run_items ri JOIN checklist_items i ON i.id = ri.item_id
      WHERE ri.run_id = r.id AND i.removed_at IS NULL) AS done,
   (SELECT COUNT(*) FROM checklist_items i WHERE i.checklist_id = r.checklist_id AND i.removed_at IS NULL) AS total`
@@ -62,8 +61,6 @@ async function loadRun(id: string): Promise<RunDetail> {
     ...toSummary(row),
     cashCount: Number(row.cash_count) === 1,
     cashCounted: row.cash_counted == null ? null : Number(row.cash_counted),
-    cashExpected: row.cash_expected == null ? null : Number(row.cash_expected),
-    currency: row.currency == null ? null : String(row.currency),
     note: row.note == null ? null : String(row.note),
     items: items.rows.map(
       (item): RunItem => ({
@@ -189,26 +186,18 @@ export const run = {
     }
 
     let cashCounted: number | null = null
-    let expected: { total: number; currency: string | null } | null = null
     if (current.cashCount) {
       cashCounted = requiredNumber(body.cashCounted, 'Counted cash', { min: 0, max: 1_000_000_000 })
-      // The comparison is a convenience: a HitPay that is not allowed or not answering must not block closing.
-      expected = await cashSales(c.host, current.locationId, current.date).catch((error) => {
-        console.error(error)
-        return null
-      })
     }
 
     await db.execute({
       sql: `UPDATE checklist_runs SET status = 'completed', completed_by = ?, completed_by_name = ?, completed_at = ?,
-            cash_counted = ?, cash_expected = ?, currency = ?, note = ? WHERE id = ? AND status = 'open'`,
+            cash_counted = ?, note = ? WHERE id = ? AND status = 'open'`,
       args: [
         c.user.id,
         displayName(c.user),
         new Date().toISOString(),
         cashCounted,
-        expected?.total ?? null,
-        expected?.currency ?? null,
         optionalString(body.note, 'Note', 500),
         current.id,
       ],

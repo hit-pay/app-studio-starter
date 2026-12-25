@@ -1,10 +1,6 @@
 import { json, route } from '../lib/app.ts'
-import type { Staff } from '../lib/types.ts'
 
-/** The business's staff who can use this app, with their role and locations (at most 500). */
+/** Everyone who can open this app, to choose who does something. */
 export const staff = {
-  GET: route(async (c) => {
-    const { members } = await c.host.get<{ members: Staff[] }>('/staff-app-members')
-    return json(members)
-  }),
+  GET: route(async (c) => json(await c.host.staff())),
 }

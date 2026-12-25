@@ -1,10 +1,9 @@
 import { HttpError, json, route } from '../lib/app.ts'
+import type { Host } from '../lib/host.ts'
 import { db, type Statement } from '../lib/db.ts'
-import { IntegrationError, nangoRequest } from '../lib/integrations.ts'
 import {
   addDays,
   give,
-  integrationReady,
   MANAGE,
   openBatches,
   readSetting,
@@ -16,7 +15,6 @@ import {
   type Settings,
 } from '../lib/stock.ts'
 import { jsonBody, optionalString, requiredNumber } from '../lib/validate.ts'
-import type { Location } from '../lib/types.ts'
 
 // Sync with HitPay: there are no webhooks, so every time the app is opened the page calls POST /api/sync until it
 // answers `more: false`. Each call reads completed HitPay orders since the last sync and takes each new order's
@@ -72,16 +70,8 @@ function orderLines(order: HitPayOrder): OrderLine[] {
     .filter((line) => line.quantity > 0)
 }
 
-async function orderPage(host: Parameters<typeof nangoRequest>[0], query: Record<string, string | number | (string | number)[]>) {
-  let response
-  try {
-    response = await nangoRequest<OrderPage>(host, { integration: 'hitpay', path: '/v1/orders', query })
-  } catch (error) {
-    if (error instanceof IntegrationError) throw new HttpError(502, `HitPay: ${error.message}`)
-    throw error
-  }
-  if (!response) return null
-  const body = response.body
+async function orderPage(host: Host, query: Record<string, string | number | (string | number)[]>) {
+  const body = await host.request<OrderPage>('hitpay', { path: '/v1/orders', query })
   const orders = Array.isArray(body) ? body : (body.data ?? [])
   const meta = Array.isArray(body) ? undefined : body.meta
   const next = Array.isArray(body) ? undefined : body.links?.next
@@ -234,7 +224,7 @@ export const sync = {
   }),
 
   POST: route(async (c) => {
-    if (!(await integrationReady(c.host, 'hitpay'))) return json<SyncResult>({ status: 'waiting' })
+    if (!(await c.host.ready('hitpay'))) return json<SyncResult>({ status: 'waiting' })
     const body = await jsonBody(c.req).catch(() => ({}) as Record<string, unknown>)
     const page = Math.round(requiredNumber(body.page ?? 1, 'Page', { min: 1, max: 1000 }))
     const now = new Date().toISOString()
@@ -263,7 +253,6 @@ export const sync = {
     const seen = new Set<string>()
     for (let read = 0; read < PAGES_PER_CALL; read++) {
       const result = await orderPage(c.host, { 'statuses[]': ['completed'], dateFrom, dateTo, page: current, perPage: PER_PAGE, per_page: PER_PAGE })
-      if (!result) return json<SyncResult>({ status: 'waiting' })
       // A page with nothing new means the API did not page: stop rather than read the same orders again.
       const fresh = result.orders.filter((order) => !seen.has(order.id))
       fresh.forEach((order) => seen.add(order.id))
@@ -299,9 +288,9 @@ export const sync = {
   }),
 }
 
-async function reverseCanceled(host: Parameters<typeof nangoRequest>[0], now: string): Promise<number> {
+async function reverseCanceled(host: Host, now: string): Promise<number> {
   const result = await orderPage(host, { 'statuses[]': ['canceled'], dateFrom: addDays(now.slice(0, 10), -CANCEL_DAYS), dateTo: addDays(now.slice(0, 10), 1), page: 1, perPage: PER_PAGE, per_page: PER_PAGE })
-  if (!result || result.orders.length === 0) return 0
+  if (result.orders.length === 0) return 0
   const applied = await db.execute({
     sql: `SELECT * FROM synced_orders WHERE status = 'applied' AND order_id IN (${result.orders.map(() => '?').join(', ')})`,
     args: result.orders.map((order) => order.id),
@@ -330,7 +319,7 @@ export const settingsRoute = {
       const body = await jsonBody(c.req)
       const onlineLocationId = optionalString(body.onlineLocationId, 'Location for online orders', 100)
       if (onlineLocationId) {
-        const { locations } = await c.host.get<{ locations: Location[] }>('/locations')
+        const locations = await c.host.locations()
         if (!locations.some((location) => location.id === onlineLocationId)) throw new HttpError(400, 'That location does not exist.')
       }
       const expiringDays = Math.round(requiredNumber(body.expiringDays ?? 3, 'Expiring soon', { min: 0, max: 60 }))

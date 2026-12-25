@@ -8,8 +8,6 @@ CREATE TABLE IF NOT EXISTS shifts (
   ends_at TEXT NOT NULL,
   break_minutes INTEGER NOT NULL DEFAULT 0,
   note TEXT,
-  -- The Google Calendar event, once the shift was sent there.
-  calendar_event_id TEXT,
   created_by TEXT NOT NULL,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
@@ -47,10 +45,9 @@ CREATE TABLE IF NOT EXISTS swap_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_swap_requests_status ON swap_requests(status, created_at);
 
--- What each staff member earns, for the timesheet's pay estimate and commission.
+-- What each staff member earns, for the timesheet's pay estimate.
 CREATE TABLE IF NOT EXISTS pay_rates (
   staff_id TEXT PRIMARY KEY,
   hourly_rate REAL NOT NULL DEFAULT 0,
-  commission_percent REAL NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL
 );

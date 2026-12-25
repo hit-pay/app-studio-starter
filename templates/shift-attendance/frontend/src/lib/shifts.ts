@@ -1,12 +1,6 @@
-import { useCurrentUser } from '@/lib/current-user'
+import { useMay } from '@/lib/current-user'
 
-/** Held by the roles that plan shifts and see the timesheet; the backend enforces the same permission. */
-const MANAGE = 'commerce:manage'
-
-export function useIsManager(): boolean {
-  const { data } = useCurrentUser()
-  return data?.role?.permissions.includes(MANAGE) ?? false
-}
+export const useIsManager = (): boolean => useMay('manage')
 
 /** Monday 00:00 of the week `date` is in, on this device's clock. */
 export function weekStart(date: Date): Date {

@@ -1,8 +1,6 @@
 import { HttpError, json, route, type Json } from '../lib/app.ts'
 import { db, type Statement } from '../lib/db.ts'
-import { IntegrationError, nangoRequest } from '../lib/integrations.ts'
-import { instant, integrationReady, MANAGE, staffById, staffName, type Shift } from '../lib/shifts.ts'
-import type { Location } from '../lib/types.ts'
+import { instant, MANAGE, staffById, staffName, type Shift } from '../lib/shifts.ts'
 import { jsonBody, optionalString, requiredNumber, requiredString } from '../lib/validate.ts'
 
 const MAX_SHIFT_HOURS = 16
@@ -21,7 +19,6 @@ function toShift(row: Row): Shift {
     endsAt: String(row.ends_at),
     breakMinutes: Number(row.break_minutes),
     note: row.note == null ? null : String(row.note),
-    inCalendar: row.calendar_event_id != null,
   }
 }
 
@@ -166,55 +163,6 @@ export const copyWeek = {
       }
       if (statements.length > 0) await db.batch(statements)
       return json({ copied: statements.length, skipped })
-    },
-    { permission: MANAGE },
-  ),
-}
-
-type CalendarEvent = { id: string }
-
-/**
- * /api/shifts/send-to-calendar: `{ from, to }`, adds every shift in the range not sent yet to the connected Google
- * Calendar, one event per shift. Managers.
- */
-export const sendToCalendar = {
-  POST: route(
-    async (c) => {
-      const body = await jsonBody(c.req)
-      const from = instant(body.from, 'From')
-      const to = instant(body.to, 'To')
-      if (!(await integrationReady(c.host, 'google-calendar'))) return json({ status: 'waiting' as const })
-
-      const pending = (await shiftsBetween(from, to)).filter((item) => !item.inCalendar)
-      const { locations } = await c.host.get<{ locations: Location[] }>('/locations')
-      const names = new Map(locations.map((location) => [location.id, location.name ?? 'Location']))
-
-      let sent = 0
-      try {
-        // One at a time: a request has 30 seconds, so a long week stops early and the rest goes on the next click.
-        const deadline = Date.now() + 20_000
-        for (const item of pending) {
-          if (Date.now() > deadline) break
-          const event = await nangoRequest<CalendarEvent>(c.host, {
-            integration: 'google-calendar',
-            method: 'POST',
-            path: '/calendar/v3/calendars/primary/events',
-            body: {
-              summary: `Shift: ${item.staffName} at ${names.get(item.locationId) ?? 'Location'}`,
-              description: item.note ?? undefined,
-              start: { dateTime: item.startsAt },
-              end: { dateTime: item.endsAt },
-            },
-          })
-          if (!event) return json({ status: 'waiting' as const })
-          await db.execute({ sql: 'UPDATE shifts SET calendar_event_id = ? WHERE id = ?', args: [event.body.id, item.id] })
-          sent++
-        }
-      } catch (error) {
-        if (error instanceof IntegrationError) throw new HttpError(502, `Google Calendar: ${error.message}`)
-        throw error
-      }
-      return json({ status: 'ready' as const, sent, remaining: pending.length - sent })
     },
     { permission: MANAGE },
   ),

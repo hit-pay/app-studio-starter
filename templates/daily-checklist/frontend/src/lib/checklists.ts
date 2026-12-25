@@ -1,14 +1,8 @@
 import type { ChecklistKind } from 'backend'
 
-import { useCurrentUser } from '@/lib/current-user'
+import { useMay } from '@/lib/current-user'
 
-/** Held by the roles that manage checklists; the backend enforces the same permission. */
-const MANAGE = 'commerce:manage'
-
-export function useIsManager(): boolean {
-  const { data } = useCurrentUser()
-  return data?.role?.permissions.includes(MANAGE) ?? false
-}
+export const useIsManager = (): boolean => useMay('manage')
 
 /** Today on this device, as `YYYY-MM-DD`: the business's day, not the server's. */
 export function todayDate(): string {
@@ -44,13 +38,8 @@ export function formatTime(iso: string): string {
   return new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 }
 
-export function formatMoney(amount: number, currency: string | null): string {
-  if (!currency) return amount.toFixed(2)
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount)
-  } catch {
-    return `${currency} ${amount.toFixed(2)}`
-  }
+export function formatMoney(amount: number): string {
+  return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)
 }
 
 export const KIND_LABEL: Record<ChecklistKind, string> = { opening: 'Opening', closing: 'Closing', other: 'Other' }

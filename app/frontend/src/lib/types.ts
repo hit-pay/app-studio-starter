@@ -1,1 +1,1 @@
-export type { FileMeta, Location, Role, Staff, User, UserRole } from 'backend/types'
+export type { FileMeta, Location, Staff, User } from 'backend/types'

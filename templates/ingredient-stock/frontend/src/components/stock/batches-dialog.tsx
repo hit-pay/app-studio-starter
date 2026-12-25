@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { Batch, StockRow } from 'backend'
 
 import { ExpiryBadge, StockBadge } from '@/components/stock/badges'
-import { ErrorBanner, LoadingRows } from '@/components/stock/states'
+import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { call } from '@/lib/api'
 import { useLocationChoice } from '@/lib/location-choice'
 import { formatDateTime, formatQuantity } from '@/lib/stock'

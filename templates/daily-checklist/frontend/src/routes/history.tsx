@@ -4,7 +4,7 @@ import type { RunSummary } from 'backend'
 import { useState } from 'react'
 
 import { RunBadge } from '@/components/checklist/run-badge'
-import { ErrorBanner, LoadingRows } from '@/components/checklist/states'
+import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { DataTable, useDataTable } from '@/components/displaying-data/data-table'
 import { DatePickerRange } from '@/components/form/date-picker'
 import { PageLayout } from '@/components/layout/page-layout'

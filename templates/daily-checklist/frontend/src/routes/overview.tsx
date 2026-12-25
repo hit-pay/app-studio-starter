@@ -5,15 +5,14 @@ import type { RunSummary } from 'backend'
 import { useState } from 'react'
 
 import { RunBadge } from '@/components/checklist/run-badge'
-import { ErrorBanner, LoadingRows, WaitingForAccess } from '@/components/checklist/states'
+import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { DataTable, useDataTable } from '@/components/displaying-data/data-table'
-import { Empty } from '@/components/displaying-data/empty'
 import { MetricCard } from '@/components/displaying-data/metric-card'
 import { DatePicker, DatePickerRange } from '@/components/form/date-picker'
 import { PageLayout } from '@/components/layout/page-layout'
 import { call } from '@/lib/api'
+import { downloadCsv } from '@/lib/csv'
 import { addDays, formatDate, fromDate, KIND_LABEL, toDate, todayDate } from '@/lib/checklists'
-import { Banner, BannerDescription, BannerTitle } from '@ui/banner'
 import { Button } from '@ui/button'
 import { FormSection } from '@ui/form-section'
 import { toast } from '@ui/toast'
@@ -72,11 +71,9 @@ function Overview() {
           <LoadingRows />
         ) : overview.error ? (
           <ErrorBanner error={overview.error} onRetry={() => overview.refetch()} />
-        ) : overview.data.length === 0 ? (
-          <Empty media="icon" title="No locations yet" description="Add a location in HitPay to use checklists." />
         ) : (
           <>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <MetricCard icon={<CheckCircleRegular />} iconColor="green" title="Completed" content={`${completed} of ${rows.length}`} />
               <MetricCard icon={<TimeRegular />} iconColor="blue" title="In progress" content={String(inProgress)} />
               <MetricCard
@@ -98,48 +95,33 @@ function Overview() {
             />
           </>
         )}
-        <ExportToSheets />
+        <Download />
       </div>
     </PageLayout>
   )
 }
 
-function ExportToSheets() {
+function Download() {
   const [range, setRange] = useState(() => ({ from: addDays(todayDate(), -6), to: todayDate() }))
-  const exported = useMutation({
-    mutationFn: () => call('POST', '/api/export', { body: range }),
-    onSuccess: (result) => {
-      if (result.status === 'ready') toast.add({ title: `Exported ${result.rows} checklists`, type: 'success' })
-    },
-    onError: (error) => toast.add({ title: 'Could not export', description: error.message, type: 'error' }),
+  const download = useMutation({
+    mutationFn: () => call('GET', '/api/export', { query: range }),
+    onSuccess: (rows) => downloadCsv(`Checklists ${range.from} to ${range.to}`, rows),
+    onError: (error) => toast.add({ title: 'Could not download', description: error.message, type: 'error' }),
   })
 
   return (
     <section className="flex max-w-2xl flex-col gap-4">
-      <FormSection title="Export to Google Sheets" description="Creates a new spreadsheet with every checklist in the range." />
+      <FormSection title="Download" description="Every checklist in these days, as a file for Excel or Google Sheets." />
       <div className="flex flex-wrap items-center gap-2">
         <DatePickerRange
           selected={{ from: fromDate(range.from), to: fromDate(range.to) }}
           disabled={{ after: new Date() }}
           onSelect={(picked) => picked?.from && setRange({ from: toDate(picked.from), to: toDate(picked.to ?? picked.from) })}
         />
-        <Button disabled={exported.isPending} onClick={() => exported.mutate()}>
-          {exported.isPending ? 'Exporting…' : 'Export'}
+        <Button disabled={download.isPending} onClick={() => download.mutate()}>
+          Download CSV
         </Button>
       </div>
-      {exported.data?.status === 'waiting' ? (
-        <WaitingForAccess integration="Google Sheets" purpose="It saves the checklists to a new spreadsheet." />
-      ) : exported.data?.status === 'ready' ? (
-        <Banner variant="success">
-          <CheckCircleRegular />
-          <BannerTitle>Spreadsheet created</BannerTitle>
-          <BannerDescription>
-            <a href={exported.data.url} target="_blank" rel="noreferrer" className="underline">
-              Open the spreadsheet
-            </a>
-          </BannerDescription>
-        </Banner>
-      ) : null}
     </section>
   )
 }

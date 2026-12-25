@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { Select } from '@/components/form/select'
 import { FormLayout } from '@/components/layout/form-layout'
-import { LocationSelect } from '@/components/stock/location-select'
+import { LocationSelect } from '@/components/app/location-select'
 import { IngredientSelect, QuantityInput, useIngredients } from '@/components/stock/quantity-field'
 import { call } from '@/lib/api'
 import { useLocationChoice } from '@/lib/location-choice'

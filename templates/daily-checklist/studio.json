@@ -1,0 +1,15 @@
+{
+  "name": "Daily checklist",
+  "icon": "check",
+  "pages": [
+    { "path": "/", "title": "Today", "icon": "check" },
+    { "path": "/history", "title": "History", "icon": "clock" },
+    { "path": "/overview", "title": "Overview", "icon": "chart", "permission": "manage" },
+    { "path": "/checklists", "title": "Checklists", "icon": "list", "permission": "manage" }
+  ],
+  "actions": [{ "label": "New checklist", "path": "/checklists/new", "icon": "plus", "permission": "manage" }],
+  "data": [],
+  "secrets": [],
+  "permissions": [{ "key": "manage", "title": "Make checklists and see every location" }],
+  "roles": [{ "name": "Manager", "permissions": ["manage"] }, { "name": "Staff", "permissions": [] }]
+}

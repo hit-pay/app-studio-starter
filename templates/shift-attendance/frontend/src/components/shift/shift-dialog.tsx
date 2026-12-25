@@ -3,7 +3,7 @@ import type { Shift } from 'backend'
 import type { Location, Staff } from 'backend/types'
 import { useEffect, useState } from 'react'
 
-import { LocationSelect } from '@/components/shift/location-select'
+import { LocationSelect } from '@/components/app/location-select'
 import { DatePicker } from '@/components/form/date-picker'
 import { Select } from '@/components/form/select'
 import { FormLayout } from '@/components/layout/form-layout'

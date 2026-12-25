@@ -1,13 +1,12 @@
 import { HttpError } from './app.ts'
 import type { Host } from './host.ts'
-import { listIntegrations } from './integrations.ts'
-import type { Staff, User } from './types.ts'
+import { may, type Staff, type User } from './types.ts'
 
 // What the Shift & Attendance app stores, as the API returns it, and the helpers its routes share. Times are ISO
 // 8601 instants: the browser turns its local week into instants, so a shift follows the business's clock.
 
 /** Held by the roles that plan shifts, approve swaps and see the timesheet. Everyone else sees the roster and clocks in. */
-export const MANAGE = 'commerce:manage'
+export const MANAGE = 'manage'
 
 /** Clocking in this long after a shift starts counts as late. */
 export const LATE_AFTER_MINUTES = 5
@@ -24,7 +23,6 @@ export type Shift = {
   endsAt: string
   breakMinutes: number
   note: string | null
-  inCalendar: boolean
 }
 
 export type Attendance = {
@@ -55,7 +53,7 @@ export type SwapRequest = {
   createdAt: string
 }
 
-export type PayRate = { staffId: string; hourlyRate: number; commissionPercent: number }
+export type PayRate = { staffId: string; hourlyRate: number }
 
 export type TimesheetRow = {
   staffId: string
@@ -66,12 +64,11 @@ export type TimesheetRow = {
   lateCount: number
   missedShifts: number
   hourlyRate: number
-  commissionPercent: number
   pay: number
 }
 
 export function isManager(user: User): boolean {
-  return user.role?.permissions.includes(MANAGE) ?? false
+  return may(user, MANAGE)
 }
 
 export function displayName(user: User): string {
@@ -89,22 +86,12 @@ export function minutesBetween(from: string, to: string): number {
   return Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 60_000))
 }
 
-/** The business's staff who can use this app, by id. A staff id is the HitPay user id. */
+/** Everyone who can open this app, by id. */
 export async function staffById(host: Host): Promise<Map<string, Staff>> {
-  const { members } = await host.get<{ members: Staff[] }>('/staff-app-members')
-  return new Map(members.map((member) => [member.id, member]))
+  return new Map((await host.staff()).map((member) => [member.id, member]))
 }
 
 export function staffName(staff: Staff | undefined, fallback = 'Unknown staff'): string {
   return staff?.name?.trim() || fallback
 }
 
-/**
- * Whether the owner allowed `key` for this app and it is connected. A route checks this before calling the
- * integration, so the page can show "Waiting for access" instead of an error.
- */
-export async function integrationReady(host: Host, key: string): Promise<boolean> {
-  const { integrations } = await listIntegrations(host)
-  const integration = integrations.find((item) => item.key === key)
-  return integration?.status === 'granted' && integration.connected && !integration.needs_reconnect
-}

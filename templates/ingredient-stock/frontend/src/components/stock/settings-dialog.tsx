@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { FormLayout } from '@/components/layout/form-layout'
-import { LocationSelect } from '@/components/stock/location-select'
+import { LocationSelect } from '@/components/app/location-select'
 import { call } from '@/lib/api'
 import { useLocationChoice } from '@/lib/location-choice'
 import { useSync } from '@/lib/sync'

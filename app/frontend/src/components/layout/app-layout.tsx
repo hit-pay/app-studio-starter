@@ -247,6 +247,10 @@ function AppNavItem({
       to={to}
       data-slot="app-nav-item"
       data-active={active ? true : undefined}
+      // On a phone the bar scrolls: the open page is always in it.
+      ref={(element) => {
+        if (active) element?.scrollIntoView({ block: 'nearest', inline: 'center' })
+      }}
       aria-disabled={disabled || undefined}
       className={cn(appNavItemClassName, className)}
       onClick={(event) => {
@@ -307,6 +311,10 @@ function AppSidebarItem({
       to={to}
       data-slot="app-sidebar-item"
       data-active={active ? true : undefined}
+      // On a phone the bar scrolls: the open page is always in it.
+      ref={(element) => {
+        if (active) element?.scrollIntoView({ block: 'nearest', inline: 'center' })
+      }}
       aria-current={active ? 'page' : undefined}
       aria-disabled={disabled || undefined}
       className={cn(appSidebarItemClassName, className)}

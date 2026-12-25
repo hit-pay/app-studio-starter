@@ -1,0 +1,16 @@
+{
+  "name": "Shifts and attendance",
+  "icon": "calendar",
+  "pages": [
+    { "path": "/", "title": "Schedule", "icon": "calendar" },
+    { "path": "/clock", "title": "Clock in", "icon": "clock" },
+    { "path": "/swaps", "title": "Swaps", "icon": "people" },
+    { "path": "/timesheet", "title": "Timesheet", "icon": "chart", "permission": "manage" },
+    { "path": "/team", "title": "Team", "icon": "people", "permission": "manage" }
+  ],
+  "actions": [],
+  "data": [],
+  "secrets": [],
+  "permissions": [{ "key": "manage", "title": "Plan shifts, approve swaps and see pay" }],
+  "roles": [{ "name": "Manager", "permissions": ["manage"] }, { "name": "Staff", "permissions": [] }]
+}

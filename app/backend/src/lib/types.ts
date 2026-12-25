@@ -1,25 +1,18 @@
-/** A role of the business. HitPay adds and renames roles, so read them from the host and never list them in code. */
-export type UserRole = { id: string; title: string }
-
-/** A role with what it may do in HitPay, such as `commerce:manage`. */
-export type Role = UserRole & { permissions: string[] }
-
+/** Who is signed in. The owner makes the roles and names them, so only show `role` and ask `may()` what is allowed. */
 export type User = {
   id: string
   email: string
   name: string | null
-  role: Role | null
+  role: string | null
+  /** Keys of `permissions` in studio.json. The owner and admins have `*`, which is all of them. */
+  permissions: string[]
 }
 
-export type Location = { id: string; name: string | null }
+/** Someone who can open this app. */
+export type Staff = { id: string; name: string; role: string | null }
 
-export type Staff = {
-  id: string
-  name: string | null
-  role_id: string | null
-  role: UserRole | null
-  locations: Location[]
-}
+/** A place of the business, from HitPay. There is always at least one. */
+export type Location = { id: string; name: string }
 
 export type FileMeta = {
   id: string
@@ -29,4 +22,8 @@ export type FileMeta = {
   mimeType: string
   size: number
   createdAt: string
+}
+
+export function may(user: Pick<User, 'permissions'>, permission: string): boolean {
+  return user.permissions.includes('*') || user.permissions.includes(permission)
 }

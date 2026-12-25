@@ -1,6 +1,8 @@
-/** A setting the App Studio host gives the app. Throws when it is missing, so a misconfiguration shows at once. */
-export function env(name: 'APP_STUDIO_APP_ID' | 'APP_STUDIO_APP_SECRET' | 'APP_STUDIO_PROXY_URL' | 'TURSO_DATABASE_URL' | 'TURSO_AUTH_TOKEN' | 'APP_STUDIO_USER_TOKEN'): string {
-  const value = process.env[name]?.trim()
-  if (!value) throw new Error(`${name} is not configured.`)
-  return value
-}
+/** Studio gives every app these settings. Without a project id the app runs on its own, with an invented business. */
+export const {
+  STUDIO_PROJECT_ID, STUDIO_API_URL, STUDIO_WEB_URL, STUDIO_MODE, DATABASE_URL, DATABASE_AUTH_TOKEN, PORT,
+} = process.env
+
+export const inStudio = Boolean(STUDIO_PROJECT_ID)
+/** A draft can only read from connected services. */
+export const isDraft = STUDIO_MODE !== 'live'

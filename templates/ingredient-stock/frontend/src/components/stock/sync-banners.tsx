@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { InformationRegular, WarningRegular } from '@mingcute/react/core-regular'
 
-import { ErrorBanner, WaitingForAccess } from '@/components/stock/states'
+import { ErrorBanner, WaitingForAccess } from '@/components/app/states'
 import { useIsManager } from '@/lib/stock'
 import { useSync, useSyncStatus } from '@/lib/sync'
 import { Banner, BannerAction, BannerDescription, BannerTitle } from '@ui/banner'

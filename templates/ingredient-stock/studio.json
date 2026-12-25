@@ -1,0 +1,16 @@
+{
+  "name": "Ingredient stock",
+  "icon": "box",
+  "pages": [
+    { "path": "/", "title": "Stock", "icon": "box" },
+    { "path": "/count", "title": "Count", "icon": "scan" },
+    { "path": "/history", "title": "History", "icon": "clock" },
+    { "path": "/ingredients", "title": "Ingredients", "icon": "list", "permission": "manage" },
+    { "path": "/recipes", "title": "Recipes", "icon": "tag", "permission": "manage" }
+  ],
+  "actions": [],
+  "data": ["products:read", "orders:read"],
+  "secrets": [],
+  "permissions": [{ "key": "manage", "title": "Change ingredients, recipes and settings" }],
+  "roles": [{ "name": "Manager", "permissions": ["manage"] }, { "name": "Staff", "permissions": [] }]
+}

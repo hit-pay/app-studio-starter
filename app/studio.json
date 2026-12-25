@@ -1,0 +1,10 @@
+{
+  "name": "My app",
+  "icon": "app",
+  "pages": [{ "path": "/", "title": "Home", "icon": "home" }],
+  "actions": [],
+  "data": [],
+  "secrets": [],
+  "permissions": [],
+  "roles": []
+}

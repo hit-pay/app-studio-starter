@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import type { SwapRequest, SwapStatus } from 'backend'
 
-import { ErrorBanner, LoadingRows } from '@/components/shift/states'
+import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { DataTable, useDataTable } from '@/components/displaying-data/data-table'
 import { PageLayout } from '@/components/layout/page-layout'
 import { call } from '@/lib/api'

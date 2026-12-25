@@ -1,12 +1,10 @@
 import { HttpError } from './app.ts'
-import { listIntegrations } from './integrations.ts'
-import type { Host } from './host.ts'
-import type { User } from './types.ts'
+import { may, type User } from './types.ts'
 
 // What the Daily Checklist app stores, as the API returns it, and the helpers its routes share.
 
 /** Held by the roles that define checklists, see every location's progress and export. Everyone else fills checklists in. */
-export const MANAGE = 'commerce:manage'
+export const MANAGE = 'manage'
 
 export const KINDS = ['opening', 'closing', 'other'] as const
 export type ChecklistKind = (typeof KINDS)[number]
@@ -44,8 +42,6 @@ export type RunItem = ChecklistItem & { done: boolean; doneByName: string | null
 export type RunDetail = RunSummary & {
   cashCount: boolean
   cashCounted: number | null
-  cashExpected: number | null
-  currency: string | null
   note: string | null
   items: RunItem[]
 }
@@ -58,7 +54,7 @@ export function photoOwner(runId: string, itemId: string): string {
 }
 
 export function isManager(user: User): boolean {
-  return user.role?.permissions.includes(MANAGE) ?? false
+  return may(user, MANAGE)
 }
 
 export function displayName(user: User): string {
@@ -73,12 +69,3 @@ export function day(value: unknown, field = 'Date'): string {
   return value
 }
 
-/**
- * Whether the owner allowed `key` for this app and it is connected. A route checks this before calling the
- * integration, so the page can show "Waiting for access" instead of an error.
- */
-export async function integrationReady(host: Host, key: string): Promise<boolean> {
-  const { integrations } = await listIntegrations(host)
-  const integration = integrations.find((item) => item.key === key)
-  return integration?.status === 'granted' && integration.connected && !integration.needs_reconnect
-}
