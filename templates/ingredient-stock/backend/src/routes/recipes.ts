@@ -9,9 +9,8 @@ import { jsonBody, optionalString, requiredNumber, requiredString } from '../lib
 type HitPayVariation = {
   id: string
   stock_keeping_unit?: string | null
-  variation_value_1?: string | null
-  variation_value_2?: string | null
-  variation_value_3?: string | null
+  values?: { key: string; value: string }[] | null
+  description?: string | null
 }
 
 type HitPayProduct = {
@@ -42,8 +41,8 @@ export type Recipe = { productId: string; variationId: string | null; lines: Rec
 const PAGE_SIZE = 20
 
 function variationLabel(variation: HitPayVariation): string {
-  const values = [variation.variation_value_1, variation.variation_value_2, variation.variation_value_3].filter((value): value is string => Boolean(value?.trim()))
-  return values.join(' / ') || variation.stock_keeping_unit || 'Variation'
+  const values = (variation.values ?? []).map((one) => one.value.trim()).filter(Boolean)
+  return values.join(' / ') || variation.description?.trim() || variation.stock_keeping_unit || 'Variation'
 }
 
 /** /api/products?page=&search=: the business's HitPay products, 20 a page, with which have recipes (managers). */

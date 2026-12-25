@@ -13,7 +13,7 @@ const people = [
 const names = ['Flat white', 'Iced latte', 'Croissant', 'Banana bread', 'Matcha', 'Granola bowl']
 const products = names.map((name, n) => ({
   id: `product-${n}`, name, status: 'published', currency: 'sgd', price: 4 + n * 1.5, is_manageable: true, quantity: n * 7, images: [],
-  variations: n === 1 ? ['Regular', 'Large'].map((size, v) => ({ id: `variation-${v}`, variation_value_1: size, price: 6 + v, quantity: 10 })) : [],
+  variations: n === 1 ? ['Regular', 'Large'].map((size, v) => ({ id: `variation-${v}`, values: [{ key: 'Size', value: size }], price: 6 + v, quantity: 10 })) : [],
 }))
 const orders = Array.from({ length: 24 }, (_, n) => ({
   id: `order-${n}`, order_display_number: 1024 - n, status: 'completed', location_id: n % 2 ? 'place-1' : 'place-2', currency: 'sgd',
