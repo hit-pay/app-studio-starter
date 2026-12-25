@@ -113,7 +113,7 @@ function Clock() {
           <MetricCard
             title={shift ? 'Your shift' : 'No shift today'}
             content={shift ? formatRange(shift.startsAt, shift.endsAt) : '—'}
-            footer={shift ? `${formatDay(new Date(shift.startsAt))} at ${locationName(shift.locationId)}` : 'You can still clock in at a location.'}
+            footer={shift ? `${formatDay(new Date(shift.startsAt))} at ${locationName(shift.locationId)}` : open ? undefined : 'You can still clock in at a location.'}
           />
         </div>
 

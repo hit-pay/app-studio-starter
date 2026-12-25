@@ -76,17 +76,19 @@ function FormActions({
         {actions.cancel?.icon}
         {actions.cancel?.label ?? "Cancel"}
       </Button>
-      <Button
-        type={formId ? "submit" : "button"}
-        form={formId}
-        className="min-w-25"
-        disabled={actions.save?.disabled || actions.save?.loading}
-        aria-busy={actions.save?.loading || undefined}
-        onClick={actions.save?.onClick}
-      >
-        {actions.save?.icon}
-        {actions.save?.label ?? "Save"}
-      </Button>
+      {formId || actions.save ? (
+        <Button
+          type={formId ? "submit" : "button"}
+          form={formId}
+          className="min-w-25"
+          disabled={actions.save?.disabled || actions.save?.loading}
+          aria-busy={actions.save?.loading || undefined}
+          onClick={actions.save?.onClick}
+        >
+          {actions.save?.icon}
+          {actions.save?.label ?? "Save"}
+        </Button>
+      ) : null}
     </>
   );
 }
