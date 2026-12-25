@@ -22,7 +22,10 @@ async function member(req: Request): Promise<Value[]> {
   if (days.length === 0) throw new HttpError(400, 'Choose at least one day.')
   if (![opens, closes].every((time) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time)) || opens >= closes) throw new HttpError(400, 'The end must be after the start.')
 
-  return [requiredString(body.name, 'Name', 120), days.join(','), opens, closes, body.active !== false]
+  const timeZone = requiredString(body.timeZone, 'Time zone', 60)
+  if (!Intl.supportedValuesOf('timeZone').includes(timeZone) && timeZone !== 'UTC') throw new HttpError(400, 'Choose a time zone.')
+
+  return [requiredString(body.name, 'Name', 120), days.join(','), opens, closes, timeZone, body.active !== false]
 }
 
 async function change(statement: Statement): Promise<Json<{ ok: true }>> {
@@ -51,14 +54,14 @@ export const team = {
     const { rows } = await db.execute('SELECT * FROM team ORDER BY active DESC, name')
 
     return json(rows.map((row) => ({
-      id: String(row.id), name: String(row.name), days: String(row.days).split(',').map(Number), opens: String(row.opens), closes: String(row.closes), active: row.active === 1,
+      id: String(row.id), name: String(row.name), days: String(row.days).split(',').map(Number), opens: String(row.opens), closes: String(row.closes), timeZone: row.time_zone === null ? null : String(row.time_zone), active: row.active === 1,
     })))
   }),
-  POST: route(async (c) => change({ sql: 'INSERT INTO team (id, name, days, opens, closes, active) VALUES (?, ?, ?, ?, ?, ?)', args: [crypto.randomUUID(), ...(await member(c.req))] }), { permission: SETUP }),
+  POST: route(async (c) => change({ sql: 'INSERT INTO team (id, name, days, opens, closes, time_zone, active) VALUES (?, ?, ?, ?, ?, ?, ?)', args: [crypto.randomUUID(), ...(await member(c.req))] }), { permission: SETUP }),
 }
 
 export const oneMember = {
-  PUT: route<'/api/team/:id', Json<{ ok: true }>>(async (c) => change({ sql: 'UPDATE team SET name = ?, days = ?, opens = ?, closes = ?, active = ? WHERE id = ?', args: [...(await member(c.req)), c.params.id] }), { permission: SETUP }),
+  PUT: route<'/api/team/:id', Json<{ ok: true }>>(async (c) => change({ sql: 'UPDATE team SET name = ?, days = ?, opens = ?, closes = ?, time_zone = ?, active = ? WHERE id = ?', args: [...(await member(c.req)), c.params.id] }), { permission: SETUP }),
 }
 
 /** /api/customers: those of HitPay, to choose from. None while the app may not read them. */

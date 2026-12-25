@@ -6,8 +6,8 @@ export type BookingStatus = (typeof STATUSES)[number]
 
 export type Service = { id: string; name: string; minutes: number; price: string | null; color: string; active: boolean }
 
-/** `days` are numbers of the week, where Sunday is 0. */
-export type Member = { id: string; name: string; days: number[]; opens: string; closes: string; active: boolean }
+/** `days` are numbers of the week, where Sunday is 0. `opens` and `closes` are on the clock of `timeZone`. */
+export type Member = { id: string; name: string; days: number[]; opens: string; closes: string; timeZone: string | null; active: boolean }
 
 export type Booking = {
   id: string

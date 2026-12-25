@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { ErrorBanner, LoadingRows } from '@/components/app/states'
 import { DataTable, useDataTable } from '@/components/displaying-data/data-table'
+import { Select } from '@/components/form/select'
 import { FormLayout } from '@/components/layout/form-layout'
 import { PageLayout } from '@/components/layout/page-layout'
 import { call } from '@/lib/api'
@@ -18,9 +19,13 @@ import { toast } from '@ui/toast'
 
 export const Route = createFileRoute('/team')({ component: Team })
 
-type Draft = { id: string | null; name: string; days: number[]; opens: string; closes: string; active: boolean }
+type Draft = { id: string | null; name: string; days: number[]; opens: string; closes: string; timeZone: string; active: boolean }
 
-const NEW: Draft = { id: null, name: '', days: [1, 2, 3, 4, 5], opens: '09:00', closes: '18:00', active: true }
+/** Of this device, until someone chooses another. */
+const HERE = Intl.DateTimeFormat().resolvedOptions().timeZone
+const ZONES = [...new Set([HERE, ...Intl.supportedValuesOf('timeZone')])].map((zone) => ({ value: zone, label: zone.replaceAll('_', ' ') }))
+
+const NEW: Draft = { id: null, name: '', days: [1, 2, 3, 4, 5], opens: '09:00', closes: '18:00', timeZone: HERE, active: true }
 
 /** Who takes bookings, and when they work. */
 function Team() {
@@ -75,7 +80,7 @@ function Team() {
           onEmptyAction={() => open(NEW)}
           onRowClick={(row) => {
             const one = team.data.find((member) => member.id === row.id)
-            if (one) open(one)
+            if (one) open({ ...one, timeZone: one.timeZone ?? HERE })
           }}
         />
       )}
@@ -121,6 +126,10 @@ function Team() {
                 <Input id="member-closes" type="time" value={draft.closes} onChange={(event) => update({ closes: event.target.value })} />
               </Field>
             </div>
+            <Field>
+              <FieldLabel>Time zone</FieldLabel>
+              <Select searchable options={ZONES} value={draft.timeZone} onValueChange={(value) => typeof value === 'string' && update({ timeZone: value })} />
+            </Field>
             <Field orientation="horizontal">
               <Switch id="member-active" checked={draft.active} onCheckedChange={(active) => update({ active })} />
               <FieldLabel htmlFor="member-active">Takes bookings</FieldLabel>

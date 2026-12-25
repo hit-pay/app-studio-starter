@@ -48,12 +48,29 @@ export function route<Path extends string, R extends Response>(
   }
 }
 
+/**
+ * A handler that anyone may call, without a sign-in: for a website of the business. Its path is below /api/public, and
+ * `public` in studio.json offers it. It is closed until an admin opens it in Studio. Answer only with what a stranger may
+ * know, and check everything that arrives.
+ */
+export function publicRoute<Path extends string, R extends Response>(
+  handle: (c: Pick<Context<Path>, 'req' | 'params' | 'query'>) => R | Promise<R>,
+): (req: BunRequest<Path>) => Promise<R> {
+  return async (req) => {
+    try {
+      return await handle({ req, params: req.params, query: new URL(req.url).searchParams })
+    } catch (error) {
+      return errorResponse(error) as R
+    }
+  }
+}
+
 /** Refuses who was not given this permission. */
 export function needs(user: User, permission: string): void {
   if (!may(user, permission)) throw new HttpError(403, 'Your role does not allow this. Ask the owner of the business.')
 }
 
-/** Studio signs people in and says who it is with each request. Nobody else can reach this server. */
+/** Studio signs people in and says who it is with each request. Only publicRoute() answers someone else. */
 function userOf(req: Request): User {
   if (!inStudio) return someone
   const header = req.headers.get('x-studio-viewer')

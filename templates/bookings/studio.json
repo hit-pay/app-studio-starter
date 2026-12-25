@@ -11,5 +11,20 @@
   "data": ["customers:read"],
   "secrets": [],
   "permissions": [{ "key": "setup", "title": "Change services and who takes bookings" }],
-  "roles": [{ "name": "Manager", "permissions": ["setup"] }, { "name": "Front desk", "permissions": [] }]
+  "roles": [{ "name": "Manager", "permissions": ["setup"] }, { "name": "Front desk", "permissions": [] }],
+  "public": [
+    { "method": "GET", "path": "/api/public/services", "title": "Services and prices", "list": { "title": "label", "text": "time", "note": "price" } },
+    { "method": "GET", "path": "/api/public/times", "title": "Free times" },
+    {
+      "method": "POST", "path": "/api/public/bookings", "title": "Book a time", "done": "Your booking is made. See you then!",
+      "fields": [
+        { "key": "service", "label": "Service", "type": "choice", "from": "/api/public/services", "required": true },
+        { "key": "date", "label": "Date", "type": "date", "required": true },
+        { "key": "time", "label": "Time", "type": "choice", "from": "/api/public/times", "required": true },
+        { "key": "name", "label": "Name", "type": "text", "required": true },
+        { "key": "contact", "label": "Email or phone", "type": "text", "required": true },
+        { "key": "note", "label": "Note", "type": "long" }
+      ]
+    }
+  ]
 }

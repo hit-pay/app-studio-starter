@@ -6,7 +6,7 @@ import { jsonBody, oneOf, optionalString, requiredString } from '../lib/validate
 const LIST = `SELECT b.*, s.name AS service, s.color, t.name AS member FROM bookings b
   JOIN services s ON s.id = b.service_id JOIN team t ON t.id = b.member_id`
 /** Someone cannot do two things at once. Times are all UTC in the same form, so text compares as time. */
-const FREE = `NOT EXISTS (SELECT 1 FROM bookings o WHERE o.member_id = ? AND o.id <> ? AND o.status <> 'cancelled' AND o.starts_at < ? AND o.ends_at > ?)`
+export const FREE = `NOT EXISTS (SELECT 1 FROM bookings o WHERE o.member_id = ? AND o.id <> ? AND o.status <> 'cancelled' AND o.starts_at < ? AND o.ends_at > ?)`
 
 const taken = () => new HttpError(409, 'This person already has a booking at that time.')
 

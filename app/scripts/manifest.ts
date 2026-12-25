@@ -61,6 +61,35 @@ export function problems(value: unknown): string[] {
     if (typeof secret?.name !== 'string' || !/^[A-Z][A-Z0-9_]{1,59}$/.test(secret.name) || /^(STUDIO|DATABASE)_|^(PORT|PATH|HOME|NODE_ENV)$/.test(secret.name)) found.push(`secrets[${i}].name must be like SMS_API_KEY`)
     text(`secrets[${i}].reason`, secret?.reason, 200)
   })
+  const offered = list('public', m.public ?? [], 30)
+  const open = (at: string, v: unknown) => {
+    if (typeof v !== 'string' || !/^\/api\/public(\/[A-Za-z0-9_-]{1,60}){1,4}$/.test(v)) found.push(`${at} must be like /api/public/bookings`)
+  }
+  offered.forEach((one, i) => {
+    const at = `public[${i}]`
+    if (!['GET', 'POST'].includes(one?.method)) found.push(`${at}.method must be GET or POST`)
+    open(`${at}.path`, one?.path)
+    text(`${at}.title`, one?.title, 80)
+    if (one?.done !== undefined) text(`${at}.done`, one.done, 300)
+    if (one?.list !== undefined) {
+      if (one.method !== 'GET') found.push(`${at}.list is only for a GET`)
+      text(`${at}.list.title`, one.list?.title, 40)
+      for (const name of ['text', 'note']) if (one.list?.[name] !== undefined) text(`${at}.list.${name}`, one.list[name], 40)
+    }
+    list(`${at}.fields`, one?.fields ?? [], 20).forEach((field, n) => {
+      const here = `${at}.fields[${n}]`
+      text(`${here}.key`, field?.key, 40)
+      text(`${here}.label`, field?.label, 80)
+      if (!['text', 'long', 'email', 'phone', 'number', 'date', 'choice', 'tick'].includes(field?.type)) found.push(`${here}.type must be text, long, email, phone, number, date, choice or tick`)
+      if (field?.type === 'choice' && !field.from && !field.options?.length) found.push(`${here} needs options, or from`)
+      list(`${here}.options`, field?.options ?? [], 50).forEach((option) => text(`${here}.options`, option, 80))
+      if (field?.from !== undefined) {
+        open(`${here}.from`, field.from)
+        if (!offered.some((other) => other?.method === 'GET' && other.path === field.from)) found.push(`${here}.from must be a GET that public offers`)
+      }
+    })
+  })
+  if (new Set(offered.map((one) => `${one?.method} ${one?.path}`)).size !== offered.length) found.push('public has the same endpoint twice')
 
   return found
 }

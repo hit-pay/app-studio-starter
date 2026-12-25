@@ -5,6 +5,7 @@ import { locations } from './routes/locations.ts'
 import { me } from './routes/me.ts'
 import { customers, oneMember, oneService, services, team } from './routes/setup.ts'
 import { staff } from './routes/staff.ts'
+import { websiteBookings, websiteServices, websiteTimes } from './routes/website.ts'
 
 export const routes = {
   '/api/me': me,
@@ -19,6 +20,9 @@ export const routes = {
   '/api/team': team,
   '/api/team/:id': oneMember,
   '/api/customers': customers,
+  '/api/public/services': websiteServices,
+  '/api/public/times': websiteTimes,
+  '/api/public/bookings': websiteBookings,
   '/api/*': notFound,
 }
 
